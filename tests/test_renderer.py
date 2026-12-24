@@ -511,6 +511,37 @@ class MainLoopGateTests(SandboxedRenderer):
         self.assertIn("fresh playback: new media", rendered)
         self.assertEqual(rendered[-1], "idle: no media")
 
+    # Spotify, 2026-12-24: music over, but still "Playing" and standing exactly at the end.
+    STUCK = dict(position=272_466, duration_ms=272_466, timeline_end_ms=272_466)
+
+    def test_song_stuck_at_its_end_goes_to_standby(self):
+        song = [media(position=p, duration_ms=272_466, timeline_end_ms=272_466) for p in (268_000, 270_000)]
+        idle = int(self.r.IDLE_TO_STANDBY_SECONDS)
+        rendered = self.run_main([{"present": False}] + song + [media(**self.STUCK)] * 300, max_polls=300)
+        self.assertEqual(rendered, ["startup standby", "fresh playback: new media", "idle: playback stopped"])
+        rendered = self.run_main([{"present": False}] + song + [media(**self.STUCK)] * 300, max_polls=idle)
+        self.assertEqual(rendered[-1], "fresh playback: new media", "not before the idle time is over")
+
+    def test_song_stuck_at_its_end_at_startup_stays_on_standby(self):
+        self.assertEqual(self.run_main([media(**self.STUCK)] * 120, max_polls=120), ["startup standby"])
+
+    def test_playing_a_stuck_song_again_shows_it_at_once(self):
+        again = media(position=0, duration_ms=272_466, timeline_end_ms=272_466)
+        rendered = self.run_main([media(**self.STUCK)] * 30 + [again] * 2, max_polls=31)
+        self.assertEqual(rendered, ["startup standby", "fresh playback: playback started"])
+
+    def test_position_frozen_before_the_end_or_moving_with_it_stays_on_screen(self):
+        # Players that never move their position (issue #5), and live streams whose end moves along.
+        frozen = [media(position=30_000, timeline_end_ms=200_000)] * 200
+        live = [media(position=t * 1000, timeline_end_ms=t * 1000) for t in range(100, 300)]
+        window = [media(position=5_400_000, duration_ms=3_600_000, timeline_end_ms=7_200_000)] * 200
+        no_end = [media(position=30_000, duration_ms=0, timeline_end_ms=0)] * 200
+        for name, snapshots in dict(frozen=frozen, live=live, window=window, no_end=no_end).items():
+            with self.subTest(name):
+                rendered = self.run_main([{"present": False}] + snapshots, max_polls=200)
+                self.assertNotIn("idle: playback stopped", rendered)
+                self.assertIn("fresh playback: new media", rendered)
+
     def test_stale_paused_session_never_leaves_standby(self):
         stale = media(state="Paused", position=95_000)
         rendered = self.run_main([stale] * 120, max_polls=120)
