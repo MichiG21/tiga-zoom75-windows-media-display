@@ -3220,3 +3220,7 @@ song appeared by itself, and a whole picture took 2.0-2.4 s instead of about 5 s
 
 **Second run, with you at the keyboard: passed.** Pause, skip and the knob all worked. The third picture took 1.0 s because only
 the differences were sent. Open now: display sleep (one more read of about 40 s, needs your OK), long runs, everyday use.
+
+**The read for display sleep is done.** When the display sleeps, the keyboard drops Bluetooth; nothing found so far switches off the memory the bar
+lives in. After waking, the LCD shows a short animation and then page 1, so the bar would wait until you select the picture page.
+Decide: should the picture page come back by itself after waking?
