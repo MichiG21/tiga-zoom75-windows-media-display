@@ -3308,3 +3308,13 @@ found that deep sleep may start after 8-9 s and not 10, so the bar program now k
   be tested before the release, for people without a cable.
 - Unplug check, stack off and no bar: pull the cable, count the seconds until the display is dark, press a key, does it come back? Then the approved bar run, with
   the cable pulled to make the display sleep.
+
+**The PC restart fixed the slow evening uploads.** Full boot at 22:33, then 8 uploads: median 5.07 s and 180 ms per block, against 6.13 s and 6.38 s in the two runs before.
+
+- The keyboard was not reset in between (it stayed plugged in and has a battery), so the two bar runs were not the cause. Michi's guess, the PC, was right.
+- What exactly was stuck in the PC is unknown. Long uptime alone is not enough: 98 older uploads more than 120 h after a full boot took 5.00 s.
+- Phone Link runs again and the uploads are fast, so Phone Link running is not enough either. The iPhone's 10-second reconnecting has stopped since the restart
+  (last at 22:35:51); whether that was cause or symptom is open.
+- The signal at connect was -51 dBm after the restart, -71 and -68 before. But the fast run at 15:52 had -78, so that alone does not explain it.
+- **If uploads take 6 s or more over several songs without a Bluetooth controller: Restart the PC** (not Shut down). Look first whether the iPhone reconnects again.
+- The stack now runs with the clock fix (`669d9b0`).
