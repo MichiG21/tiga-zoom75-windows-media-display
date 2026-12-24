@@ -3318,3 +3318,14 @@ found that deep sleep may start after 8-9 s and not 10, so the bar program now k
 - The signal at connect was -51 dBm after the restart, -71 and -68 before. But the fast run at 15:52 had -78, so that alone does not explain it.
 - **If uploads take 6 s or more over several songs without a Bluetooth controller: Restart the PC** (not Shut down). Look first whether the iPhone reconnects again.
 - The stack now runs with the clock fix (`669d9b0`).
+
+**From the official manual** (ZOOM75 TIGA Operation Instructions V1.0, sent by Michi):
+
+- Without the cable the keyboard sleeps after **10 minutes** without typing (default). Space+X held while plugging in USB makes it 60, Space+Z 10 again.
+  Michi's stopwatch: display still on after 4.5 minutes, which fits. The manual does not say what the display does during sleep.
+- **Fn+Delete: "LCD On/Off, allowing APP to wake up".** So the display can be switched off at any time, on the cable too: the bar must survive that in
+  everyday use. The payload and the PC program check both off-flags (`0x110038BE`, `0x110038CB`). Which one Fn+Delete sets is not known yet.
+- **Fn+Right Shift+R: "Manually reset the keyboard and restart".** Not in our recovery notes, which say only the battery helps. Not tried: whether it also
+  restarts the display chip, and whether it still works when that chip hangs.
+- Do not press: Space+Backspace for 5 s (factory settings), Fn+Caps for 3 s without the cable (off; normal keys don't wake it).
+- The sleep test can use Fn+Delete instead of pulling the cable. First without the bar: does the display go dark, and what does it show when it comes back?
