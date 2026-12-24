@@ -3244,3 +3244,29 @@ the PowerShell tests pass. Local only: not pushed, not in your live copy.
 
 - Possible side effect: a player that always reports the end of the song as its position would lose the display after 60 s. None is known.
 - You started the controller-on-USB test that evening, with the old mouse unless you say otherwise.
+
+---
+
+# The cable fixes the slow uploads during Rocket League, 2026-12-24 evening
+
+From the live log, the game's log and Windows' device records. Nothing was sent to the keyboard for this.
+
+| Uploads while the game runs | Slow | Normal |
+|---|---:|---:|
+| controller over Bluetooth (17 to 20 December) | 155 | 30 |
+| controller on the USB cable (24 December, 20:43 to 21:51) | 0 | 25 |
+
+- The controller was on USB from 20:42:42; its last Bluetooth connection was the evening before. Old mouse (G502 HERO), not the new one.
+- So it was the controller's Bluetooth connection and not the game. No code change is needed.
+- The removed 150 ms pause: the rest time fell from 0.51 s to 0.38 s (41 uploads). All 41 completed. Keep watching up to 100.
+
+**New: the whole evening was about 1.2 s slower.** 30 uploads, median 6.17 s and 210 ms per block, against 4.95 s and 173 ms at 15:52. It was
+already so before the game.
+
+- Not the PC's uptime (Michi's idea): 98 earlier uploads made more than 120 h after the last full boot took 5.00 s. This afternoon's fast ones
+  were in the same boot.
+- **Suspect, not proven:** the iPhone. At 21:53 it reconnected to the PC over Bluetooth about every 10 s. Phone Link was started at 17:18,
+  after the last fast upload. Against it: 15 uploads on 20 December, just after the iPhone was paired, were normal.
+- **Not ruled out:** the bar runs at 16:07 and 16:12 also lie between the fast and the slow uploads. The bar runs at 14:25 and 14:29 were
+  followed by fast uploads.
+- Test: Bluetooth off on the iPhone, stack left running, then about 5 songs. Near 5 s: it is the iPhone. Still near 6.2 s: look further.
