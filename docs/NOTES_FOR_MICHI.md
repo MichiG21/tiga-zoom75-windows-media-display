@@ -3217,3 +3217,6 @@ song appeared by itself, and a whole picture took 2.0-2.4 s instead of about 5 s
 
 - The read confirmed how the knob works. It did not settle display sleep: one more small function must be read.
 - Not tried yet: pause, skipping in the middle of a song, the knob, display sleep.
+
+**Second run, with you at the keyboard: passed.** Pause, skip and the knob all worked. The third picture took 1.0 s because only
+the differences were sent. Open now: display sleep (one more read of about 40 s, needs your OK), long runs, everyday use.
