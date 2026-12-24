@@ -3223,4 +3223,10 @@ the differences were sent. Open now: display sleep (one more read of about 40 s,
 
 **The read for display sleep is done.** When the display sleeps, the keyboard drops Bluetooth; nothing found so far switches off the memory the bar
 lives in. After waking, the LCD shows a short animation and then page 1, so the bar would wait until you select the picture page.
-Decide: should the picture page come back by itself after waking?
+You decided: the picture page should come back by itself.
+
+**That is built and reviewed, but not tried on the keyboard yet.** It only happens if the picture page was open before the sleep. In the
+simulation the bar is back about 11 s after waking. If you turn to another page in the last 2 s before the sleep, the PC misses it.
+
+- Next: a small read (256 bytes, nothing is written). It decides whether a sleep test is safe enough.
+- The sleep test needs you at the keyboard. Small remaining risk: the LCD hangs and the battery has to be unplugged once.
