@@ -3277,3 +3277,21 @@ already so before the game.
   20:25. But small reads don't test long uploads.
 - Next: the stack is stopped for the approved read anyway. The uploads after its restart show whether it was only that one connection.
 - The clock fix is pull request 63, open. Not merged, not in the live copy.
+
+**After the stack restart (22:03) uploads are still slow:** f0002 to f0005 took 210-255 ms per block. So it was not that one connection.
+
+- One of them took 8.0 s with a single block of 840 ms, at 22:06:14. Windows shows the Xbox controller connecting over Bluetooth at 22:06:13.
+- Next suspect: Phone Link on the PC. It is the only program using Bluetooth that was started between the fast (15:52) and the slow uploads
+  (20:28). With the iPhone's Bluetooth off it may go on searching for it, so the iPhone test did not clear it. Test: end Phone Link, 5 songs.
+- If that is not it either: the bar runs at 16:07 and 16:12, or something in the PC's Bluetooth that only a restart clears.
+
+**Your release goal:** the next release comes when the bar is finished and has run 50 times on your PC without a problem (first 10, you raised it).
+It includes everything since v0.3.0-beta.1. The log should count the runs. 50 clean runs still miss a problem that happens once in 50 runs in about
+1 of 3 cases, so: a beta again.
+
+**Display sleep, after one more read (1,072 bytes, nothing written):** two independent checks say a sleep test with you present is defensible. They
+found that deep sleep may start after 8-9 s and not 10, so the bar program now keeps a margin of 5 s instead of 8. All 162 lab tests pass.
+
+- Open, needs your OK: one run of the bar with a short sleep (woken after 3-5 s), then one of 15-20 s. Battery within reach. Remaining risk: the LCD
+  hangs and the battery has to be unplugged once.
+- Open, needs your OK: merging pull request 63 (all checks green) and pulling it into the live copy.
