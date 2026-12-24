@@ -226,7 +226,7 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
     let mut last_crc = String::new();
     let mut last_frame_id = String::new();
     let mut device_recorded = false;
-    let mut first_on_connection = true;
+    let mut last_complete: Option<Instant> = None;
     let mut stream_ended = false;
     let mut gate = RendererGate::new(opts.allow_no_sidecar);
 
@@ -285,13 +285,12 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
             block_timeout_ms,
             stream_path,
             &frame_id,
-            first_on_connection,
+            last_complete.map(|t| t.elapsed()),
             &mut timings,
         )
         .await;
         let elapsed = started.elapsed().as_secs_f64();
         log_link(&peripheral, &frame_id, "after").await;
-        first_on_connection = false;
         let summary = timings.summary();
         if let Err(mut f) = result {
             flush_notification_repeats();
@@ -304,6 +303,7 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
             }
             return Err(f);
         }
+        last_complete = Some(Instant::now());
 
         flush_notification_repeats();
         log!("UPLOAD COMPLETE frame={frame_id} crc32={crc} in {elapsed:.2}s");

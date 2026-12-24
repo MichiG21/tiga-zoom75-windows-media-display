@@ -3156,3 +3156,33 @@ disconnects in Windows' Kernel-PnP log. Read-only.
   link may cost battery then; not measured.
 - RAM path: the trampoline comparison is in `tiga-runtime-lab/docs/LAB_NOTES.md`. Its next step
   needs the keyboard and your OK.
+
+---
+
+# Slow spells: letting go of the fast link is not worth it; a small wait removed, 2026-12-24
+
+Offline, from the live log and Microsoft's documentation. Nothing was sent to the keyboard.
+
+**Letting go of the fast link after a slow upload: rejected for now.**
+
+- It could save about 3.8 s per slow upload (9.52 s against 5.72 s; the second number rests on 37
+  uploads).
+- But later uploads without the link failed 30 of 836 times (3.6%) within the length of a one-frame
+  upload, against no timeout in 600 with it. A failure costs 137 s or more. That is about 4.9 s per
+  released upload, more than it saves.
+- Weak points: most of those 836 were two-frame uploads from earlier weeks. One-frame uploads alone:
+  1 of 77.
+- Microsoft doesn't document that closing the request gives the link back to the keyboard. That needs
+  a test with you there.
+
+**Removed: the 150 ms pause before later uploads** (`needs_drain` in `upload.rs`). It stays for the first
+upload on a connection, where it catches the keyboard's greeting, and within a second of the previous
+COMPLETE. The bytes sent are unchanged (the pinned sequence test still passes).
+
+- Judge it after about 30 later uploads: total time minus the block 26 time minus the two control
+  answers should fall from about 0.51 s to about 0.36 s (slow ones from 0.69 s to 0.54 s). Each such upload
+  logs `DRAIN skipped`.
+- Go back if 2 of the first 100 later uploads time out (so far 0 of 600).
+
+**Still open for you:** the test with the controller on the USB cable. During the game 155 of 185 uploads
+were slow. If 5 or fewer of 30 are slow with the cable, the cable is the fix and no code is needed.
