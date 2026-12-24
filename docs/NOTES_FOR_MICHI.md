@@ -3211,3 +3211,9 @@ normal display program. Details, tests and firmware facts: `tiga-runtime-lab/doc
 - Not before the read: letting the display sleep on purpose, or leaving the bar alone for long.
 - Still open: about 30 uploads with the controller on the USB cable.
 - It stays a lab project until all of that works. Nothing of it is in the release.
+
+**Later the same day, with your OK:** the read and the run with your music. **Both passed.** The bar ran for 166 s, the next
+song appeared by itself, and a whole picture took 2.0-2.4 s instead of about 5 s. Everything was put back.
+
+- The read confirmed how the knob works. It did not settle display sleep: one more small function must be read.
+- Not tried yet: pause, skipping in the middle of a song, the knob, display sleep.
