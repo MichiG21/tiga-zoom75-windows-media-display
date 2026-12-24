@@ -3230,3 +3230,17 @@ simulation the bar is back about 11 s after waking. If you turn to another page 
 
 - Next: a small read (256 bytes, nothing is written). It decides whether a sleep test is safe enough.
 - The sleep test needs you at the keyboard. Small remaining risk: the LCD hangs and the battery has to be unplugged once.
+
+**The small read is done, and the sleep test has to wait.** Good news: sleep cannot start while the bar is being drawn. But some code that
+runs between falling asleep and the bar has never been read. Two independent checks both said: read it first.
+
+- Next, with your OK: one more read (1,072 bytes, under a minute, nothing is written, stack off).
+- During the sleep test: don't wake the keyboard in the first 2 s. A key press can get lost then and the display stays dark. That is no
+  hang; press a key again.
+
+**The clock screen did not come back (your report).** Not the bar's fault: Spotify was stuck at the end of a song and kept saying "Playing".
+Fixed on the branch `fix/clock-when-stuck-at-song-end` (`c474b0d`): a song standing still at its end counts as stopped. 88 Python tests and
+the PowerShell tests pass. Local only: not pushed, not in your live copy.
+
+- Possible side effect: a player that always reports the end of the song as its position would lose the display after 60 s. None is known.
+- You started the controller-on-USB test that evening, with the old mouse unless you say otherwise.
