@@ -3270,3 +3270,10 @@ already so before the game.
 - **Not ruled out:** the bar runs at 16:07 and 16:12 also lie between the fast and the slow uploads. The bar runs at 14:25 and 14:29 were
   followed by fast uploads.
 - Test: Bluetooth off on the iPhone, stack left running, then about 5 songs. Near 5 s: it is the iPhone. Still near 6.2 s: look further.
+
+**The iPhone is not the reason either.** Five uploads with its Bluetooth off (21:58 to 22:00): 5.6-6.2 s, about 210 ms per block, the same as before.
+
+- The bar runs still can't be ruled out. Against them: small reads were answered in 30 ms before and after them (16:05 and 16:20), and 33 ms at
+  20:25. But small reads don't test long uploads.
+- Next: the stack is stopped for the approved read anyway. The uploads after its restart show whether it was only that one connection.
+- The clock fix is pull request 63, open. Not merged, not in the live copy.
