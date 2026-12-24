@@ -3117,18 +3117,40 @@ Found by the review of this PR; the medians above hid it. "Slow" = block median 
   them (96 at connect, 131 after). None of the 38 completed first uploads was slow. RSSI is the same.
 - **Likely mechanism, not proven:** the slow block median is 345 ms = 23 writes x 15 ms, i.e. one write
   per connection interval. At 7.5 ms the same effect gives about 173 ms, close to a normal block, so
-  it would have gone unnoticed before. What limits the link to one write is unknown; other
-  Bluetooth devices or Wi-Fi competing for airtime are candidates.
+  it would have gone unnoticed before. What limits the link to one write: see the next section.
 - This PR neither causes nor fixes them: later uploads already hold the link on `main`.
 - Possible next A/B: hold the link for the first upload only, then release it on half the
   connections. Watch the failures too: 0 of 566 held later uploads timed out, and the unheld
   one-frame sample is small.
 
+## Slow spells: they match Rocket League with the Xbox controller
+
+Michi's lead. The controller connects over Bluetooth Low Energy, like the keyboard. Checked against
+the game's own log files (six kept, first start 2026-12-17 19:36 local) and the controller
+disconnects in Windows' Kernel-PnP log. Read-only.
+
+| Uploads since 2026-12-17 19:36 | Slow | Normal |
+|---|---:|---:|
+| game running | 155 | 30 |
+| game not running | 0 | 73 |
+
+- 2026-12-18: game start 20:35:10, first slow upload 20:35:56.
+- It seems to need the held link as well. Uploads in the 20 minutes before a controller disconnect:
+  0 of 48 slow before the A/B, 58 of 71 slow during it. The 48 are mostly two-frame uploads, and
+  "controller in use" is inferred from the disconnect.
+- **Not separated:** the controller and the game itself (network, CPU). Not explained: the 30 normal
+  uploads during the game (an idle controller?). Not checkable: the 72 slow uploads before
+  2026-12-17, because older game logs are gone.
+- **Cable test:** play about 30 minutes with music on and the controller on USB, not also connected
+  over Bluetooth. Uploads near 5 s: it is the controller, and the cable is a fix. Still near 9.6 s: it
+  is the game or something else.
+- If it is the controller, the uploader could let go of the fast link when blocks turn slow. Open:
+  how to release it. btleplug has no call for that, and the request stayed in effect after btleplug
+  dropped its request object.
+
 ## Open for Michi
 
-- Do you use Bluetooth headphones or other Bluetooth devices with the PC while music plays? It may
-  explain the slow spells.
-- Decide on the next A/B above.
+- Do the cable test above; then decide on the next A/B or a release of the link.
 - Merge the PR, pull, build and restart, when you want it live.
 - The keyboard is not always on USB power (it was used unplugged on 2026-12-24). The held fast
   link may cost battery then; not measured.
