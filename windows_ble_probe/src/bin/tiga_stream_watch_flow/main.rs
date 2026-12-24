@@ -330,8 +330,8 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
     Ok(())
 }
 
-/// Logs the `LINK` line. Logging only: a slow or failed read is logged, never returned, and
-/// is capped so it cannot hold up an upload.
+/// Logs the `LINK` line. Logging only: a failed read is logged, never returned. The 500 ms cap
+/// covers only the wait for btleplug's device lock; the Windows call itself is synchronous.
 async fn log_link(peripheral: &btleplug::platform::Peripheral, frame_id: &str, when: &str) {
     let t = Instant::now();
     let params = match tokio::time::timeout(Duration::from_millis(500), peripheral.connection_parameters()).await {
@@ -341,8 +341,9 @@ async fn log_link(peripheral: &btleplug::platform::Peripheral, frame_id: &str, w
     log!("{}", link_line(frame_id, when, peripheral.mtu(), params, t.elapsed()));
 }
 
-/// Asks Windows for ThroughputOptimized connection parameters. Logging only in effect on
-/// failure: an error or a slow call is logged, never returned, and capped at 500 ms.
+/// Asks Windows for ThroughputOptimized connection parameters. A failure is logged, never
+/// returned. The 500 ms cap covers only the wait for btleplug's device lock; the Windows call
+/// itself is synchronous (39 ms at most in 56 logged requests).
 async fn request_fast_link(peripheral: &btleplug::platform::Peripheral, frame_id: &str) {
     let t = Instant::now();
     let preset = btleplug::api::ConnectionParameterPreset::ThroughputOptimized;

@@ -3080,9 +3080,14 @@ Logs only: nothing sent to the keyboard, no stack scripts. Source: the live `ble
 - In all 5 failures the link went from 15 to 7.5 ms during the upload. It did in the 15 good
   uploads of that group too, so the switch alone is not enough to cause a failure. With the
   request at connect the link was at 15 ms after every first upload.
+- All 5 failures fall between 2026-12-03 and 12-08. In those days the later-request group failed 5
+  of 6 and the at-connect group 0 of 4, three of them automatic retries. Outside them neither
+  group failed (0 of 14, 0 of 19). The coin flip keeps the comparison fair, but the evidence is
+  one bad stretch.
 - The 5 s settle (#58) ran on one connection before #59 replaced it; it has no result.
-- Later uploads: 566, no stalls. 4 failed at once with "The object has been closed": the link
-  had dropped between uploads. Separate problem, not addressed here.
+- Later uploads: 566, no timeouts; one slowed to 14.97 s and recovered (2026-11-27 18:44 UTC, link
+  held at 15 ms). 4 failed at once with "The object has been closed": the link had dropped between
+  uploads. Separate problem, not addressed here.
 - Frame installed to shown, delivered frames: median 10.0 -> 6.1 s, mean 31.3 -> 8.6 s (two
   frames against the A/B period). All changes since November together, and the old mean
   includes extreme waits.
@@ -3093,8 +3098,37 @@ Logs only: nothing sent to the keyboard, no stack scripts. Source: the live `ble
   the writes to Windows, not proven air time. How much of the ~145 ms wait is radio and how much
   is keyboard is still unknown.
 
+## Slow spells: 227 of 600 uploads ran at half speed
+
+Found by the review of this PR; the medians above hid it. "Slow" = block median of 250 ms or more.
+
+| Later uploads, one frame | n | Median | Mean |
+|---|---:|---:|---:|
+| link not held (60 ms before, 7.5 ms after), 2026-11-14/15 | 37 | 5.73 s | 5.72 s |
+| link held at 15 ms, before the A/B | 39 | 5.07 s | 5.10 s |
+| link held at 15 ms, A/B period | 562 | 5.20 s | **6.86 s** |
+| - of those, fast | 335 | 5.02 s | 5.05 s |
+| - of those, slow | 227 | 9.63 s | 9.52 s |
+
+- They come in long spells, up to 25 in a row, and mostly start and end between tracks on one
+  connection. First seen 2026-11-15 22:51 local, about two hours after the held link went live (#56).
+  None in 833 earlier uploads with timing data.
+- Link parameters read the same (15 ms / latency 0) in slow and fast uploads. Both A/B arms have
+  them (96 at connect, 131 after). None of the 38 completed first uploads was slow. RSSI is the same.
+- **Likely mechanism, not proven:** the slow block median is 345 ms = 23 writes x 15 ms, i.e. one write
+  per connection interval. At 7.5 ms the same effect gives about 173 ms, close to a normal block, so
+  it would have gone unnoticed before. What limits the link to one write is unknown; other
+  Bluetooth devices or Wi-Fi competing for airtime are candidates.
+- This PR neither causes nor fixes them: later uploads already hold the link on `main`.
+- Possible next A/B: hold the link for the first upload only, then release it on half the
+  connections. Watch the failures too: 0 of 566 held later uploads timed out, and the unheld
+  one-frame sample is small.
+
 ## Open for Michi
 
+- Do you use Bluetooth headphones or other Bluetooth devices with the PC while music plays? It may
+  explain the slow spells.
+- Decide on the next A/B above.
 - Merge the PR, pull, build and restart, when you want it live.
 - The keyboard is not always on USB power (it was used unplugged on 2026-12-24). The held fast
   link may cost battery then; not measured.
