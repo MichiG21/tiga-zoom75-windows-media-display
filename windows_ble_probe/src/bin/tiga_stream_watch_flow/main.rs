@@ -29,7 +29,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::ExitCode,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 use stream::{build_chunks, crc32, validate_stream};
 use timing::{link_line, UploadTimings};
@@ -227,25 +227,16 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
     let mut last_frame_id = String::new();
     let mut device_recorded = false;
     let mut first_on_connection = true;
-    let mut fast_link_requested = false;
     let mut stream_ended = false;
     let mut gate = RendererGate::new(opts.allow_no_sidecar);
 
-    // Failure hunt A/B by connection (replaces the 5 s settle of #58). First uploads fail
-    // ~1 in 3 (35/109), suddenly around blocks 5-8, and each one sees the keyboard move the
-    // link from 15 ms to 7.5 ms mid-transfer. A settle does not prevent that (the link
-    // relaxed to 60 ms while idle, 2026-11-15 21:12). A held fast-link request does:
-    // Windows then keeps 15 ms through uploads. Half the connections request it here,
-    // the rest after their first upload as before (#56).
+    // Before the first upload: Windows then holds 15 ms / latency 0 for the whole connection.
+    // Without it the keyboard moves the link from 15 to 7.5 ms during the first upload, and
+    // 5 of 20 of those failed, against 0 of 23 with it (A/B, 2026-11-15 to 2026-12-24). It
+    // also spares later uploads the 60 ms / latency 4 power-saving start. On battery the held
+    // link may cost charge.
     log_link(&peripheral, "-", "connect").await;
-    let unix_s = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    // shortcut: the clock's second as a coin flip; fine for an A/B, not for anything secret.
-    let fast_link_at_connect = unix_s.is_multiple_of(2);
-    log!("FASTLINK {}", if fast_link_at_connect { "at connect" } else { "after the first upload" });
-    if fast_link_at_connect {
-        request_fast_link(&peripheral, "-").await;
-        fast_link_requested = true;
-    }
+    request_fast_link(&peripheral, "-").await;
 
     loop {
         // Only here, between uploads: never in the middle of one.
@@ -321,15 +312,6 @@ async fn run(opts: &Opts) -> Result<(), Failed> {
         if !device_recorded {
             write_cached_device(stream_path, &address, &name);
             device_recorded = true;
-        }
-        // Once per connection, after the first upload so it keeps the keyboard's 7.5 ms
-        // blocks. Windows then holds 15 ms / latency 0 for the connection, so later
-        // uploads skip the 60 ms / latency 4 power-saving start (step 9 A/B, 2026-11-15:
-        // control replies 221/233 -> 30/71 ms, upload 5.74 -> 5.10 s). The keyboard is on
-        // USB power; on battery this would cost battery.
-        if !fast_link_requested {
-            request_fast_link(&peripheral, &frame_id).await;
-            fast_link_requested = true;
         }
 
         last_uploaded = Some(stream);

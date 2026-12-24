@@ -3064,3 +3064,39 @@ link, all delivered by an automatic retry without a battery pull:
 - PR #51: rebase and merge as its own rollout once the #56 baseline has a few days of data.
 - Untracked in tiga-dev and not in `.gitignore`: `.claude/`, `.scratch/`, `graphify-out/`,
   `docs/speed-investigation/`. Still undecided.
+
+# Fast link at connect wins its A/B, 2026-12-24
+
+Logs only: nothing sent to the keyboard, no stack scripts. Source: the live `ble.log` and
+`renderer.log`, 2026-11-15 21:17 to 2026-12-24 11:23.
+
+| Fast link requested | First uploads | Failed | Median when complete |
+|---|---:|---:|---:|
+| at connect | 23 | 0 | 5.03 s |
+| after the first upload | 20 | 5 | 4.88 s |
+
+- Fisher's exact test, two-sided: p = 0.016 (0.029 without connections that follow a failure).
+  Small sample: 0 of 23 still allows a true failure rate up to about 12%.
+- In all 5 failures the link went from 15 to 7.5 ms during the upload. It did in the 15 good
+  uploads of that group too, so the switch alone is not enough to cause a failure. With the
+  request at connect the link was at 15 ms after every first upload.
+- The 5 s settle (#58) ran on one connection before #59 replaced it; it has no result.
+- Later uploads: 566, no stalls. 4 failed at once with "The object has been closed": the link
+  had dropped between uploads. Separate problem, not addressed here.
+- Frame installed to shown, delivered frames: median 10.0 -> 6.1 s, mean 31.3 -> 8.6 s (two
+  frames against the A/B period). All changes since November together, and the old mean
+  includes extreme waits.
+- **Branch `feature/fast-link-always-at-connect`** (its own PR): every connection asks at
+  connect; the coin flip and the request after the first upload are gone. 62 Rust tests pass.
+  Not yet run on hardware in this form; the code path is the A/B's winning arm.
+- Correction to "a block is almost all keyboard time" (2026-11-14): the ~13 ms is the time to hand
+  the writes to Windows, not proven air time. How much of the ~145 ms wait is radio and how much
+  is keyboard is still unknown.
+
+## Open for Michi
+
+- Merge the PR, pull, build and restart, when you want it live.
+- The keyboard is not always on USB power (it was used unplugged on 2026-12-24). The held fast
+  link may cost battery then; not measured.
+- RAM path: the trampoline comparison is in `tiga-runtime-lab/docs/LAB_NOTES.md`. Its next step
+  needs the keyboard and your OK.

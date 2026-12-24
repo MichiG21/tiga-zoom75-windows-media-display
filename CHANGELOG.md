@@ -8,6 +8,9 @@
   (projected from the 2026-11-11 hardware trial, which halved the time at the same pacing). The
   keyboard shows the image fully and still accepts the two-frame layout. `$DlxFrames` in
   `tiga_supervisor_common.ps1` switches back to two frames. Not yet measured over many uploads.
+- **Far fewer failed first uploads after connecting.** The uploader now asks Windows for a fast,
+  steady Bluetooth link as soon as it connects. In a test over five weeks, 0 of 23 first uploads
+  failed with it and 5 of 20 without. It may use more battery while the keyboard is unplugged.
 
 ### Renderer
 
