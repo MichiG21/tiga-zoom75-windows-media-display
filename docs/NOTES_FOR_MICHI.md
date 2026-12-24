@@ -3295,3 +3295,16 @@ found that deep sleep may start after 8-9 s and not 10, so the bar program now k
 - Open, needs your OK: one run of the bar with a short sleep (woken after 3-5 s), then one of 15-20 s. Battery within reach. Remaining risk: the LCD
   hangs and the battery has to be unplugged once.
 - Open, needs your OK: merging pull request 63 (all checks green) and pulling it into the live copy.
+
+**Later that evening**
+
+- **The clock fix is merged** (pull request 63) and pulled into the live copy at `669d9b0`. It is active from the next stack start.
+- **Phone Link:** closed at 22:21:26, back by itself at 22:28:05. The two uploads in between took 5.8 and 6.3 s (195 and 225 ms per block), so no clear
+  change. The iPhone was on Bluetooth again by then. Not a clean test, but nothing points to Phone Link.
+- **Charging state is no lead:** the status message ends in `11 02 64` this afternoon and `11 01 64` tonight, but 686 older uploads show no difference in speed.
+- **Next, one thing at a time:** (1) stop the stack, restart the PC with Restart (not Shut down), 5 songs. Fast: it was something in the PC, Michi's uptime
+  idea included. Still slow: look at the keyboard, the two bar runs included. (2) Only then the unplug check below, because it may reset the display.
+- **The display never sleeps while the keyboard is plugged in** (Michi). So display sleep does not block building the bar into the normal stack. It still has to
+  be tested before the release, for people without a cable.
+- Unplug check, stack off and no bar: pull the cable, count the seconds until the display is dark, press a key, does it come back? Then the approved bar run, with
+  the cable pulled to make the display sleep.
