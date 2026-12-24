@@ -11,6 +11,9 @@
 - **Far fewer failed first uploads after connecting.** The uploader now asks Windows for a fast,
   steady Bluetooth link as soon as it connects. In a test over five weeks, 0 of 23 first uploads
   failed with it and 5 of 20 without. It may use more battery while the keyboard is unplugged.
+- **About 0.15 s less wait before each upload after the first on a connection.** The uploader paused
+  there to discard leftover messages, but in 1,436 such uploads none was ever logged. It keeps the
+  pause for the first upload and within a second of the previous one. Not yet measured on hardware.
 
 ### Renderer
 

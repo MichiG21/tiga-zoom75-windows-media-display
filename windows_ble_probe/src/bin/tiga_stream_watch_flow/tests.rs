@@ -1076,6 +1076,7 @@ async fn pinned_upload(
     chunks: &[Chunk],
     block_timeout_ms: u64,
     stream_path: &Path,
+    since_last: Option<Duration>,
     timings: &mut UploadTimings,
 ) -> Result<(), Failed> {
     upload_stream(
@@ -1088,7 +1089,7 @@ async fn pinned_upload(
         block_timeout_ms,
         stream_path,
         "r-f0001",
-        true,
+        since_last,
         timings,
     )
     .await
@@ -1106,7 +1107,7 @@ async fn template_upload_write_sequence_is_pinned() {
     let (sender, mut answers) = futures::channel::mpsc::unbounded();
     let keyboard = FakeKeyboard::new(sender, template.len());
     let mut timings = UploadTimings::default();
-    pinned_upload(&keyboard, &mut answers, &chunks, BLOCK_TIMEOUT_MS, &stream_path, &mut timings)
+    pinned_upload(&keyboard, &mut answers, &chunks, BLOCK_TIMEOUT_MS, &stream_path, None, &mut timings)
         .await
         .unwrap();
     let writes = keyboard.writes.into_inner();
@@ -1171,7 +1172,7 @@ async fn a_stalled_block_stops_the_writes_and_keeps_the_session_marker() {
     let mut keyboard = FakeKeyboard::new(sender, template.len());
     keyboard.progress_limit = 4;
     let mut timings = UploadTimings::default();
-    let f = pinned_upload(&keyboard, &mut answers, &chunks, 50, &stream_path, &mut timings)
+    let f = pinned_upload(&keyboard, &mut answers, &chunks, 50, &stream_path, None, &mut timings)
         .await
         .unwrap_err();
 
@@ -1188,6 +1189,42 @@ async fn a_stalled_block_stops_the_writes_and_keeps_the_session_marker() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn the_drain_runs_only_first_or_right_after_a_complete() {
+    assert!(needs_drain(None));
+    assert!(needs_drain(Some(Duration::ZERO)));
+    assert!(needs_drain(Some(Duration::from_millis(999))));
+    assert!(!needs_drain(Some(Duration::from_secs(1))));
+    assert!(!needs_drain(Some(Duration::from_secs(3600))));
+}
+
+#[tokio::test]
+async fn without_the_drain_a_stale_progress_does_not_answer_block_1() {
+    let dir = std::env::temp_dir().join(format!("tiga_pin_stale_test_{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let stream_path = dir.join("s.bin");
+    let template = pinned_template();
+    let chunks = build_chunks(&template, false).unwrap();
+
+    let (sender, mut answers) = futures::channel::mpsc::unbounded();
+    let mut keyboard = FakeKeyboard::new(sender, template.len());
+    keyboard.progress_limit = 0;
+    keyboard.answer(PROGRESS); // left over from the upload before
+    let mut timings = UploadTimings::default();
+    let since_last = Some(Duration::from_secs(10));
+    let f = pinned_upload(&keyboard, &mut answers, &chunks, 50, &stream_path, since_last, &mut timings)
+        .await
+        .unwrap_err();
+
+    assert!(f.progress_timeout);
+    assert_eq!(f.last_acked_block, Some(0));
+    let writes = keyboard.writes.borrow();
+    assert_eq!(writes.len(), 2 + 23);
+    assert_eq!(writes[0].1, pinned_bytes(PINNED_CONTROL1));
+    assert_eq!(writes[1].1, pinned_bytes(PINNED_CONTROL2));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
 #[tokio::test]
 async fn no_answer_to_control1_is_unreachable_and_never_sends_control2() {
     let dir = std::env::temp_dir().join(format!("tiga_pin_control1_test_{}", std::process::id()));
@@ -1201,7 +1238,7 @@ async fn no_answer_to_control1_is_unreachable_and_never_sends_control2() {
     keyboard.ignore_control1 = true;
     let mut timings = UploadTimings::default();
     let started = Instant::now();
-    let f = pinned_upload(&keyboard, &mut answers, &chunks, BLOCK_TIMEOUT_MS, &stream_path, &mut timings)
+    let f = pinned_upload(&keyboard, &mut answers, &chunks, BLOCK_TIMEOUT_MS, &stream_path, None, &mut timings)
         .await
         .unwrap_err();
 

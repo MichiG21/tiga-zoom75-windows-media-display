@@ -34,7 +34,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Overhead between UPLOAD START and the first bulk write when CONTROL ACK times are
 # unknown: 150 ms drain + CONTROL1/2 + their ACKs + 2 x 60 ms (§7.1 "Derived figures").
 DEFAULT_PRE_BLOCK_S = 0.42
-FIXED_PRE_BLOCK_S = 0.27  # drain + the two 60 ms sleeps; add the two ACK times
+# drain + the two 60 ms sleeps; add the two ACK times. 0.15 s too much for a later upload
+# that logged "DRAIN skipped"; it only feeds an estimate for failed uploads.
+FIXED_PRE_BLOCK_S = 0.27
 
 # Stream geometry (§3.2): the DLX file starts 25 bytes into the stream; PROGRESS is per
 # 4096 bytes of DLX. Frame 2 starts at stream offset 110,565.

@@ -66,6 +66,14 @@ impl GattWriter for btleplug::platform::Peripheral {
     }
 }
 
+/// A first upload on a connection catches the keyboard's greeting in the drain. On later ones
+/// it never caught anything (0 of 1,436 logged), so only one that follows a COMPLETE within a
+/// second keeps it: CONTROL1 has never gone out sooner than about 0.26 s after a COMPLETE.
+/// `since_last` is None for the first upload on a connection.
+pub(crate) fn needs_drain(since_last: Option<Duration>) -> bool {
+    since_last.is_none_or(|d| d < Duration::from_secs(1))
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn upload_stream<P, S>(
     peripheral: &P,
@@ -77,7 +85,7 @@ pub(crate) async fn upload_stream<P, S>(
     block_timeout_ms: u64,
     stream_path: &Path,
     frame_id: &str,
-    first_on_connection: bool,
+    since_last: Option<Duration>,
     timings: &mut UploadTimings,
 ) -> Result<(), Failed>
 where
@@ -94,17 +102,21 @@ where
     };
 
     // Drain stale notifications (logged, then discarded as before).
-    let drain_started = Instant::now();
-    let drain = sleep(Duration::from_millis(150));
-    tokio::pin!(drain);
-    loop {
-        tokio::select! {
-            _ = &mut drain => break,
-            n = notifications.next() => {
-                let Some(n) = n else { return Err(p.fail("notification stream ended")); };
-                log_notification(&n, "draining before CONTROL1", drain_started);
+    if needs_drain(since_last) {
+        let drain_started = Instant::now();
+        let drain = sleep(Duration::from_millis(150));
+        tokio::pin!(drain);
+        loop {
+            tokio::select! {
+                _ = &mut drain => break,
+                n = notifications.next() => {
+                    let Some(n) = n else { return Err(p.fail("notification stream ended")); };
+                    log_notification(&n, "draining before CONTROL1", drain_started);
+                }
             }
         }
+    } else {
+        log!("DRAIN skipped frame={frame_id}");
     }
 
     let stream_len = chunks.iter().map(|c| c.value.len() - 1).sum::<usize>();
@@ -169,7 +181,7 @@ where
             if let Some(line) = slow_block_line(block_no, total_blocks, latency_ms, elapsed_s) {
                 log!("{line}");
             }
-            if let Some(line) = first_upload_warning(first_on_connection, block_no, elapsed_s) {
+            if let Some(line) = first_upload_warning(since_last.is_none(), block_no, elapsed_s) {
                 log!("{line}");
             }
 
