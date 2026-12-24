@@ -3064,3 +3064,95 @@ link, all delivered by an automatic retry without a battery pull:
 - PR #51: rebase and merge as its own rollout once the #56 baseline has a few days of data.
 - Untracked in tiga-dev and not in `.gitignore`: `.claude/`, `.scratch/`, `graphify-out/`,
   `docs/speed-investigation/`. Still undecided.
+
+# Fast link at connect wins its A/B, 2026-12-24
+
+Logs only: nothing sent to the keyboard, no stack scripts. Source: the live `ble.log` and
+`renderer.log`, 2026-11-15 21:17 to 2026-12-24 11:23.
+
+| Fast link requested | First uploads | Failed | Median when complete |
+|---|---:|---:|---:|
+| at connect | 23 | 0 | 5.03 s |
+| after the first upload | 20 | 5 | 4.88 s |
+
+- Fisher's exact test, two-sided: p = 0.016 (0.029 without connections that follow a failure).
+  Small sample: 0 of 23 still allows a true failure rate up to about 12%.
+- In all 5 failures the link went from 15 to 7.5 ms during the upload. It did in the 15 good
+  uploads of that group too, so the switch alone is not enough to cause a failure. With the
+  request at connect the link was at 15 ms after every first upload.
+- All 5 failures fall between 2026-12-03 and 12-08. In those days the later-request group failed 5
+  of 6 and the at-connect group 0 of 4, three of them automatic retries. Outside them neither
+  group failed (0 of 14, 0 of 19). The coin flip keeps the comparison fair, but the evidence is
+  one bad stretch.
+- The 5 s settle (#58) ran on one connection before #59 replaced it; it has no result.
+- Later uploads: 566, no timeouts; one slowed to 14.97 s and recovered (2026-11-27 18:44 UTC, link
+  held at 15 ms). 4 failed at once with "The object has been closed": the link had dropped between
+  uploads. Separate problem, not addressed here.
+- Frame installed to shown, delivered frames: median 10.0 -> 6.1 s, mean 31.3 -> 8.6 s (two
+  frames against the A/B period). All changes since November together, and the old mean
+  includes extreme waits.
+- **Branch `feature/fast-link-always-at-connect`** (its own PR): every connection asks at
+  connect; the coin flip and the request after the first upload are gone. 62 Rust tests pass.
+  Not yet run on hardware in this form; the code path is the A/B's winning arm.
+- Correction to "a block is almost all keyboard time" (2026-11-14): the ~13 ms is the time to hand
+  the writes to Windows, not proven air time. How much of the ~145 ms wait is radio and how much
+  is keyboard is still unknown.
+
+## Slow spells: 227 of 600 uploads ran at half speed
+
+Found by the review of this PR; the medians above hid it. "Slow" = block median of 250 ms or more.
+
+| Later uploads, one frame | n | Median | Mean |
+|---|---:|---:|---:|
+| link not held (60 ms before, 7.5 ms after), 2026-11-14/15 | 37 | 5.73 s | 5.72 s |
+| link held at 15 ms, before the A/B | 39 | 5.07 s | 5.10 s |
+| link held at 15 ms, A/B period | 562 | 5.20 s | **6.86 s** |
+| - of those, fast | 335 | 5.02 s | 5.05 s |
+| - of those, slow | 227 | 9.63 s | 9.52 s |
+
+- They come in long spells, up to 25 in a row, and mostly start and end between tracks on one
+  connection. First seen 2026-11-15 22:51 local, about two hours after the held link went live (#56).
+  None in 833 earlier uploads with timing data.
+- Link parameters read the same (15 ms / latency 0) in slow and fast uploads. Both A/B arms have
+  them (96 at connect, 131 after). None of the 38 completed first uploads was slow. RSSI is the same.
+- **Likely mechanism, not proven:** the slow block median is 345 ms = 23 writes x 15 ms, i.e. one write
+  per connection interval. At 7.5 ms the same effect gives about 173 ms, close to a normal block, so
+  it would have gone unnoticed before. What limits the link to one write: see the next section.
+- This PR neither causes nor fixes them: later uploads already hold the link on `main`.
+- Possible next A/B: hold the link for the first upload only, then release it on half the
+  connections. Watch the failures too: 0 of 566 held later uploads timed out, and the unheld
+  one-frame sample is small.
+
+## Slow spells: they match Rocket League with the Xbox controller
+
+Michi's lead. The controller connects over Bluetooth Low Energy, like the keyboard. Checked against
+the game's own log files (six kept, first start 2026-12-17 19:36 local) and the controller
+disconnects in Windows' Kernel-PnP log. Read-only.
+
+| Uploads since 2026-12-17 19:36 | Slow | Normal |
+|---|---:|---:|
+| game running | 155 | 30 |
+| game not running | 0 | 73 |
+
+- 2026-12-18: game start 20:35:10, first slow upload 20:35:56.
+- It seems to need the held link as well. Uploads in the 20 minutes before a controller disconnect:
+  0 of 48 slow before the A/B, 58 of 71 slow during it. The 48 are mostly two-frame uploads, and
+  "controller in use" is inferred from the disconnect.
+- **Not separated:** the controller and the game itself (network, CPU). Not explained: the 30 normal
+  uploads during the game (an idle controller?). Not checkable: the 72 slow uploads before
+  2026-12-17, because older game logs are gone.
+- **Cable test:** play about 30 minutes with music on and the controller on USB, not also connected
+  over Bluetooth. Uploads near 5 s: it is the controller, and the cable is a fix. Still near 9.6 s: it
+  is the game or something else.
+- If it is the controller, the uploader could let go of the fast link when blocks turn slow. Open:
+  how to release it. btleplug has no call for that, and the request stayed in effect after btleplug
+  dropped its request object.
+
+## Open for Michi
+
+- Do the cable test above; then decide on the next A/B or a release of the link.
+- Merge the PR, pull, build and restart, when you want it live.
+- The keyboard is not always on USB power (it was used unplugged on 2026-12-24). The held fast
+  link may cost battery then; not measured.
+- RAM path: the trampoline comparison is in `tiga-runtime-lab/docs/LAB_NOTES.md`. Its next step
+  needs the keyboard and your OK.
