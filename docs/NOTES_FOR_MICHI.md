@@ -3186,3 +3186,28 @@ COMPLETE. The bytes sent are unchanged (the pinned sequence test still passes).
 
 **Still open for you:** the test with the controller on the USB cable. During the game 155 of 185 uploads
 were slow. If 5 or fewer of 30 are slow with the cable, the cable is the fix and no code is needed.
+
+---
+
+# The live progress bar works, and now follows your music (offline), 2026-12-24
+
+**On the keyboard, with your OK:** memory reads, a first harmless trial, and two runs of a real bar. Both runs drew 306
+pictures in 25 s from ONE message and put everything back. You watched the second one. Your remark (the
+text at the bottom touched the bar) is fixed: the bar moved 7 rows down.
+
+**Since then, offline only:** the bar follows real music (position, pause, seek, skip). While it runs it replaces the
+normal display program. Details, tests and firmware facts: `tiga-runtime-lab/docs/LAB_NOTES.md`, last section.
+
+- Same album: about 50 instead of 475 data packets per song. Other album: about 300. Seconds not measured yet.
+- The bar takes itself out when the display falls asleep or the PC goes silent for 30 s.
+
+**In this repo:** branch `feature/playback-position`, local only. The snapshot helper also reports
+`position_age_ms`, because Spotify refreshes its position only every 4-5 s. The normal display ignores it.
+
+**Open for you**
+
+- OK for a read of 171 small blocks (about 15 s). It should show whether display sleep is safe with the bar installed.
+- OK for a run of about 3 minutes with real music. Stop the stack first and keep the display awake.
+- Not before the read: letting the display sleep on purpose, or leaving the bar alone for long.
+- Still open: about 30 uploads with the controller on the USB cable.
+- It stays a lab project until all of that works. Nothing of it is in the release.

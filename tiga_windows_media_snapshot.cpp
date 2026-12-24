@@ -147,6 +147,7 @@ int wmain(int argc, wchar_t** argv) {
 
         int64_t duration_ms = 0;
         int64_t position_ms = 0;
+        int64_t position_age_ms = 0;
         int64_t start_ms = 0;
         int64_t end_ms = 0;
         int64_t min_seek_ms = 0;
@@ -155,6 +156,12 @@ int wmain(int argc, wchar_t** argv) {
         if (timeline) {
             position_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                 timeline.Position()).count();
+            // Position is as of LastUpdatedTime; Spotify refreshes it only every few seconds.
+            const auto updated = timeline.LastUpdatedTime();
+            if (updated.time_since_epoch().count() > 0) {
+                position_age_ms = std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::milliseconds>(
+                    winrt::clock::now() - updated).count());
+            }
             start_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                 timeline.StartTime()).count();
             end_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -205,6 +212,7 @@ int wmain(int argc, wchar_t** argv) {
             << "\"track_number\":" << props.TrackNumber() << ","
             << "\"duration_ms\":" << duration_ms << ","
             << "\"position_ms\":" << position_ms << ","
+            << "\"position_age_ms\":" << position_age_ms << ","
             << "\"timeline_start_ms\":" << start_ms << ","
             << "\"timeline_end_ms\":" << end_ms << ","
             << "\"min_seek_ms\":" << min_seek_ms << ","
