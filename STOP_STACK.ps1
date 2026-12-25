@@ -13,5 +13,5 @@ $SupervisorLog = Join-Path $Logs "startup_supervisor.log"
     -GetUploaderProcessIds { Get-UploaderProcessIds } `
     -HaltFile (Join-Path $Logs "uploader_halted.json") `
     -StopTask { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue } `
-    -ForceKillAll { Stop-ProcessesMatching "tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_stream_watch_flow" })
+    -ForceKillAll { Stop-ProcessesMatching "tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_bar.py|tiga_stream_watch_flow" })
 Write-Host "TIGA stack stopped."

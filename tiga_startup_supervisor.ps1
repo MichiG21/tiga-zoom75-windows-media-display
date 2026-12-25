@@ -56,9 +56,16 @@ function Start-BleUploader {
         '--confirm-flow-watch'
     ) + @(Get-UploaderFrameArgs)
 
+    $file = $BleExe
+    if ($ProgressBar) {
+        $file = $Python
+        $bleArgs = Get-BarUploaderCommand -BarScript (Join-Path $Root "tiga_bar.py") -StreamPath $StreamAbsolute `
+            -Logs $Logs -UploaderExe $BleExe -UploaderArgs $bleArgs
+    }
+
     return Start-LoggedProcess `
         -Name "ble" `
-        -FilePath $BleExe `
+        -FilePath $file `
         -Arguments $bleArgs `
         -WorkingDirectory $BleWorkDir `
         -StdOut $BleOut `

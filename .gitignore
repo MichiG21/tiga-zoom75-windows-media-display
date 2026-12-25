@@ -34,6 +34,9 @@ extracted/*.bin.delivered
 extracted/*.bin.session
 extracted/*.bin.exit
 extracted/*.bin.device
+extracted/*.bin.media
+extracted/*.bin.bar
+progress_bar_on.txt
 *.tmp
 
 # IDE / OS

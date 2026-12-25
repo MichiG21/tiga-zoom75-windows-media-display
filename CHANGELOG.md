@@ -1,6 +1,16 @@
 # Bundle changelog
 
-## Unreleased
+## v0.4.0-beta.1 (not released yet)
+
+### Live progress bar (experimental, off by default)
+
+- **Songs can now show a progress bar that moves.** A small program in unused memory of the display
+  chip draws it, so only the position is sent, and a new song's picture arrives in about 1 to 2.5 s.
+  While the clock is showing, everything but the picture is loaded in advance. The clock itself still
+  goes through the normal upload. It runs only on the one firmware it was made for; on
+  anything unexpected the bar is taken out and songs are shown the normal way until the next start.
+  `STATUS_STACK.ps1` counts its runs. How to turn it on: `bar_payload/README.md`. Not in the
+  installer yet.
 
 ### Speed
 
@@ -26,6 +36,9 @@
 - **The clock comes back when Spotify gets stuck at the end of a song.** Spotify can go on reporting
   "Playing" while it stands still at the end, so the last song stayed on the display, and at startup
   it replaced the clock after 15 s. A song standing still at its end now counts as stopped.
+- **No more upload of the old title with the next song's length.** Spotify often reports the new length
+  1 to 2 s before the new title, and each of these mixed pictures (about 1 in 10) held up the real one.
+  Videos that switch between a length and "unknown" are no longer uploaded again each time (PR #60).
 
 ### Uploads and recovery
 

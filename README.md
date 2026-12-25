@@ -41,7 +41,8 @@ The current public installer is a **beta**, tested on one keyboard and one PC. T
 - Ignores stale remembered media at login until playback is proven fresh.
 - Returns to standby after playback has been paused or stopped for **60 seconds**.
 - Uses keyboard progress notifications as BLE flow-control instead of blindly pacing writes.
-- Full custom-frame upload typically takes about **8–10 seconds** on the original development unit.
+- A new song is on the keyboard after about **5 seconds** (from v0.4.0-beta.1 on; 8–10 seconds in v0.3.0-beta.1).
+- **Experimental:** a live [progress bar](#live-progress-bar-experimental) that moves with the song. Off by default, and for now only when you run from source.
 - Includes a Windows display-control utility for automatic mode, standby, black screen, and standby + shutdown.
 - Starts automatically at user logon through a Windows Scheduled Task.
 - Does **not** require the blocked / vulnerable `meletrixid.sys` kernel driver.
@@ -74,13 +75,29 @@ The included display-control utility can request:
 
 The renderer returns to normal automatic behavior when launched normally.
 
+## Live progress bar (experimental)
+
+Songs can show a progress bar that moves, and follows when you pause, skip or jump. A small program in the memory of the keyboard's display chip draws it, so the PC only sends the position. A new song's picture arrives in about 1 to 2.5 seconds.
+
+**It is off by default. Read this before you turn it on:**
+
+- **It writes to the memory of the display chip.** Nothing is stored permanently: without power the program is gone. But if the display ever hangs, you have to open the case and disconnect the battery. That hasn't happened with this version so far.
+- It runs only on the one TIGA firmware it was made for and does nothing on any other.
+- After anything unexpected it takes itself out, and songs are shown the normal way until the next start.
+- It has run on **one keyboard**, for minutes at a time. Long everyday use is still being tested.
+- The installer version doesn't have it yet: you need to run the project from source.
+
+How to turn it on, how it works and how to rebuild it: [bar_payload/README.md](bar_payload/README.md).
+
 ## Known limitations
 
 The project has been tested on one Windows PC and one Zoom75 TIGA, and the current release is still a **public beta**. Additional testing across Windows systems, Bluetooth adapters, TIGA firmware revisions, and media applications is welcome.
 
 - The TIGA can briefly show its built-in roar animation during a custom-image upload.
-- Each update takes 8–10 seconds to reach the keyboard, and there is no live progress bar. Both are limits of the keyboard's upload protocol.
-- **Uploads are occasionally interrupted, cause unknown.** It happens most often on the first upload after the display software starts (about 1 in 3 in testing, against about 1 in 30 for later uploads). Most of these recover by themselves within a few minutes. The rest need a keyboard reset, which means opening the case and disconnecting the battery, because the TIGA has no power switch. See [BLE upload was interrupted](#ble-upload-was-interrupted-uploader-halted).
+- Each update takes several seconds to reach the keyboard. That is a limit of the keyboard's upload protocol.
+- The live progress bar is experimental, off by default and not in the installer yet: see [above](#live-progress-bar-experimental).
+- A game controller connected over Bluetooth can make uploads much slower while you play. Connecting it by cable fixed that on the development PC.
+- **Uploads are occasionally interrupted, cause unknown.** In v0.3.0-beta.1 it happens most often on the first upload after the display software starts (about 1 in 3 in testing, against about 1 in 30 for later uploads). From v0.4.0-beta.1 on, the PC asks for a steadier Bluetooth link first, and none of 23 such uploads failed in a five-week test. Most interruptions recover by themselves within a few minutes. The rest need a keyboard reset, which means opening the case and disconnecting the battery, because the TIGA has no power switch. See [BLE upload was interrupted](#ble-upload-was-interrupted-uploader-halted).
 - **Bluetooth must be on**, even with the keyboard plugged in over USB-C. When it's off, the log only says "The device is not ready for use". Turn it on and the display is picked up again within 5 minutes.
 - A Bluetooth adapter behind the PC case can cause interrupted uploads. Keep it in the open, near the keyboard.
 - After a restart the keyboard can be invisible for 20–70 seconds. The uploader keeps trying and finds it.
@@ -141,7 +158,7 @@ This project is not affiliated with, sponsored by, or endorsed by Meletrix or Wu
 
 ## License
 
-TIGA Windows Media Display is licensed under the **GNU General Public License, version 2** (GPL-2.0-only). That's the license of [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk, whose code-loading work on the TIGA's display MCU this project plans to build on. Using the same license keeps that combination possible.
+TIGA Windows Media Display is licensed under the **GNU General Public License, version 2** (GPL-2.0-only). That's the license of [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk, whose code-loading work on the TIGA's display MCU the live progress bar builds on. Using the same license makes that combination possible.
 
 See [`LICENSE`](LICENSE) for the full text.
 

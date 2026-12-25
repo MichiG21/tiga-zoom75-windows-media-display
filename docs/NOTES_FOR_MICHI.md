@@ -3123,27 +3123,24 @@ Found by the review of this PR; the medians above hid it. "Slow" = block median 
   connections. Watch the failures too: 0 of 566 held later uploads timed out, and the unheld
   one-frame sample is small.
 
-## Slow spells: they match Rocket League with the Xbox controller
+## Slow spells: they match the Xbox controller on Bluetooth
 
 Michi's lead. The controller connects over Bluetooth Low Energy, like the keyboard. Checked against
-the game's own log files (six kept, first start 2026-12-17 19:36 local) and the controller
-disconnects in Windows' Kernel-PnP log. Read-only.
+the controller disconnects in Windows' Kernel-PnP log. Read-only.
 
-| Uploads since 2026-12-17 19:36 | Slow | Normal |
+| Uploads since 2026-12-17 | Slow | Normal |
 |---|---:|---:|
-| game running | 155 | 30 |
-| game not running | 0 | 73 |
+| while the controller was probably in use | 155 | 30 |
+| otherwise | 0 | 73 |
 
-- 2026-12-18: game start 20:35:10, first slow upload 20:35:56.
 - It seems to need the held link as well. Uploads in the 20 minutes before a controller disconnect:
   0 of 48 slow before the A/B, 58 of 71 slow during it. The 48 are mostly two-frame uploads, and
   "controller in use" is inferred from the disconnect.
-- **Not separated:** the controller and the game itself (network, CPU). Not explained: the 30 normal
-  uploads during the game (an idle controller?). Not checkable: the 72 slow uploads before
-  2026-12-17, because older game logs are gone.
-- **Cable test:** play about 30 minutes with music on and the controller on USB, not also connected
+- **Not separated:** the controller and whatever else the PC was doing (network, CPU). Not explained: the
+  30 normal uploads (an idle controller?). Not checkable: the 72 slow uploads before 2026-12-17.
+- **Cable test:** about 30 minutes with music on and the controller on USB, not also connected
   over Bluetooth. Uploads near 5 s: it is the controller, and the cable is a fix. Still near 9.6 s: it
-  is the game or something else.
+  is something else.
 - If it is the controller, the uploader could let go of the fast link when blocks turn slow. Open:
   how to release it. btleplug has no call for that, and the request stayed in effect after btleplug
   dropped its request object.
@@ -3184,5 +3181,222 @@ COMPLETE. The bytes sent are unchanged (the pinned sequence test still passes).
   logs `DRAIN skipped`.
 - Go back if 2 of the first 100 later uploads time out (so far 0 of 600).
 
-**Still open for you:** the test with the controller on the USB cable. During the game 155 of 185 uploads
+**Still open for you:** the test with the controller on the USB cable. With the controller 155 of 185 uploads
 were slow. If 5 or fewer of 30 are slow with the cable, the cable is the fix and no code is needed.
+
+---
+
+# The live progress bar works, and now follows your music (offline), 2026-12-24
+
+**On the keyboard, with your OK:** memory reads, a first harmless trial, and two runs of a real bar. Both runs drew 306
+pictures in 25 s from ONE message and put everything back. You watched the second one. Your remark (the
+text at the bottom touched the bar) is fixed: the bar moved 7 rows down.
+
+**Since then, offline only:** the bar follows real music (position, pause, seek, skip). While it runs it replaces the
+normal display program. Details, tests and firmware facts: `tiga-runtime-lab/docs/LAB_NOTES.md`, last section.
+
+- Same album: about 50 instead of 475 data packets per song. Other album: about 300. Seconds not measured yet.
+- The bar takes itself out when the display falls asleep or the PC goes silent for 30 s.
+
+**In this repo:** branch `feature/playback-position`, local only. The snapshot helper also reports
+`position_age_ms`, because Spotify refreshes its position only every 4-5 s. The normal display ignores it.
+
+**Open for you**
+
+- OK for a read of 171 small blocks (about 15 s). It should show whether display sleep is safe with the bar installed.
+- OK for a run of about 3 minutes with real music. Stop the stack first and keep the display awake.
+- Not before the read: letting the display sleep on purpose, or leaving the bar alone for long.
+- Still open: about 30 uploads with the controller on the USB cable.
+- It stays a lab project until all of that works. Nothing of it is in the release.
+
+**Later the same day, with your OK:** the read and the run with your music. **Both passed.** The bar ran for 166 s, the next
+song appeared by itself, and a whole picture took 2.0-2.4 s instead of about 5 s. Everything was put back.
+
+- The read confirmed how the knob works. It did not settle display sleep: one more small function must be read.
+- Not tried yet: pause, skipping in the middle of a song, the knob, display sleep.
+
+**Second run, with you at the keyboard: passed.** Pause, skip and the knob all worked. The third picture took 1.0 s because only
+the differences were sent. Open now: display sleep (one more read of about 40 s, needs your OK), long runs, everyday use.
+
+**The read for display sleep is done.** When the display sleeps, the keyboard drops Bluetooth; nothing found so far switches off the memory the bar
+lives in. After waking, the LCD shows a short animation and then page 1, so the bar would wait until you select the picture page.
+You decided: the picture page should come back by itself.
+
+**That is built and reviewed, but not tried on the keyboard yet.** It only happens if the picture page was open before the sleep. In the
+simulation the bar is back about 11 s after waking. If you turn to another page in the last 2 s before the sleep, the PC misses it.
+
+- Next: a small read (256 bytes, nothing is written). It decides whether a sleep test is safe enough.
+- The sleep test needs you at the keyboard. Small remaining risk: the LCD hangs and the battery has to be unplugged once.
+
+**The small read is done, and the sleep test has to wait.** Good news: sleep cannot start while the bar is being drawn. But some code that
+runs between falling asleep and the bar has never been read. Two independent checks both said: read it first.
+
+- Next, with your OK: one more read (1,072 bytes, under a minute, nothing is written, stack off).
+- During the sleep test: don't wake the keyboard in the first 2 s. A key press can get lost then and the display stays dark. That is no
+  hang; press a key again.
+
+**The clock screen did not come back (your report).** Not the bar's fault: Spotify was stuck at the end of a song and kept saying "Playing".
+Fixed on the branch `fix/clock-when-stuck-at-song-end` (`c474b0d`): a song standing still at its end counts as stopped. 88 Python tests and
+the PowerShell tests pass. Local only: not pushed, not in your live copy.
+
+- Possible side effect: a player that always reports the end of the song as its position would lose the display after 60 s. None is known.
+- You started the controller-on-USB test that evening, with the old mouse unless you say otherwise.
+
+---
+
+# The cable fixes the slow uploads with the controller, 2026-12-24
+
+From the live log and Windows' device records. Nothing was sent to the keyboard for this.
+
+| Uploads with the controller in use | Slow | Normal |
+|---|---:|---:|
+| controller over Bluetooth (17 to 20 December) | 155 | 30 |
+| controller on the USB cable (24 December) | 0 | 25 |
+
+- Its last Bluetooth connection was the evening before. Old mouse (G502 HERO), not the new one.
+- So it was the controller's Bluetooth connection. No code change is needed.
+- The removed 150 ms pause: the rest time fell from 0.51 s to 0.38 s (41 uploads). All 41 completed. Keep watching up to 100.
+
+**New: the whole evening was about 1.2 s slower.** 30 uploads, median 6.17 s and 210 ms per block, against 4.95 s and 173 ms at 15:52. It was
+already so before the controller was used.
+
+- Not the PC's uptime (Michi's idea): 98 earlier uploads made more than 120 h after the last full boot took 5.00 s. This afternoon's fast ones
+  were in the same boot.
+- **Suspect, not proven:** the iPhone. At 21:53 it reconnected to the PC over Bluetooth about every 10 s. Phone Link was started at 17:18,
+  after the last fast upload. Against it: 15 uploads on 20 December, just after the iPhone was paired, were normal.
+- **Not ruled out:** the bar runs at 16:07 and 16:12 also lie between the fast and the slow uploads. The bar runs at 14:25 and 14:29 were
+  followed by fast uploads.
+- Test: Bluetooth off on the iPhone, stack left running, then about 5 songs. Near 5 s: it is the iPhone. Still near 6.2 s: look further.
+
+**The iPhone is not the reason either.** Five uploads with its Bluetooth off (21:58 to 22:00): 5.6-6.2 s, about 210 ms per block, the same as before.
+
+- The bar runs still can't be ruled out. Against them: small reads were answered in 30 ms before and after them (16:05 and 16:20), and 33 ms at
+  20:25. But small reads don't test long uploads.
+- Next: the stack is stopped for the approved read anyway. The uploads after its restart show whether it was only that one connection.
+- The clock fix is pull request 63, open. Not merged, not in the live copy.
+
+**After the stack restart (22:03) uploads are still slow:** f0002 to f0005 took 210-255 ms per block. So it was not that one connection.
+
+- One of them took 8.0 s with a single block of 840 ms, at 22:06:14. Windows shows the Xbox controller connecting over Bluetooth at 22:06:13.
+- Next suspect: Phone Link on the PC. It is the only program using Bluetooth that was started between the fast (15:52) and the slow uploads
+  (20:28). With the iPhone's Bluetooth off it may go on searching for it, so the iPhone test did not clear it. Test: end Phone Link, 5 songs.
+- If that is not it either: the bar runs at 16:07 and 16:12, or something in the PC's Bluetooth that only a restart clears.
+
+**Your release goal:** the next release comes when the bar is finished and has run 50 times on your PC without a problem (first 10, you raised it).
+It includes everything since v0.3.0-beta.1. The log should count the runs. 50 clean runs still miss a problem that happens once in 50 runs in about
+1 of 3 cases, so: a beta again.
+
+**Display sleep, after one more read (1,072 bytes, nothing written):** two independent checks say a sleep test with you present is defensible. They
+found that deep sleep may start after 8-9 s and not 10, so the bar program now keeps a margin of 5 s instead of 8. All 162 lab tests pass.
+
+- Open, needs your OK: one run of the bar with a short sleep (woken after 3-5 s), then one of 15-20 s. Battery within reach. Remaining risk: the LCD
+  hangs and the battery has to be unplugged once.
+- Open, needs your OK: merging pull request 63 (all checks green) and pulling it into the live copy.
+
+**Later that evening**
+
+- **The clock fix is merged** (pull request 63) and pulled into the live copy at `669d9b0`. It is active from the next stack start.
+- **Phone Link:** closed at 22:21:26, back by itself at 22:28:05. The two uploads in between took 5.8 and 6.3 s (195 and 225 ms per block), so no clear
+  change. The iPhone was on Bluetooth again by then. Not a clean test, but nothing points to Phone Link.
+- **Charging state is no lead:** the status message ends in `11 02 64` this afternoon and `11 01 64` tonight, but 686 older uploads show no difference in speed.
+- **Next, one thing at a time:** (1) stop the stack, restart the PC with Restart (not Shut down), 5 songs. Fast: it was something in the PC, Michi's uptime
+  idea included. Still slow: look at the keyboard, the two bar runs included. (2) Only then the unplug check below, because it may reset the display.
+- **The display never sleeps while the keyboard is plugged in** (Michi). So display sleep does not block building the bar into the normal stack. It still has to
+  be tested before the release, for people without a cable.
+- Unplug check, stack off and no bar: pull the cable, count the seconds until the display is dark, press a key, does it come back? Then the approved bar run, with
+  the cable pulled to make the display sleep.
+
+**The PC restart fixed the slow evening uploads.** Full boot at 22:33, then 8 uploads: median 5.07 s and 180 ms per block, against 6.13 s and 6.38 s in the two runs before.
+
+- The keyboard was not reset in between (it stayed plugged in and has a battery), so the two bar runs were not the cause. Michi's guess, the PC, was right.
+- What exactly was stuck in the PC is unknown. Long uptime alone is not enough: 98 older uploads more than 120 h after a full boot took 5.00 s.
+- Phone Link runs again and the uploads are fast, so Phone Link running is not enough either. The iPhone's 10-second reconnecting has stopped since the restart
+  (last at 22:35:51); whether that was cause or symptom is open.
+- The signal at connect was -51 dBm after the restart, -71 and -68 before. But the fast run at 15:52 had -78, so that alone does not explain it.
+- **If uploads take 6 s or more over several songs without a Bluetooth controller: Restart the PC** (not Shut down). Look first whether the iPhone reconnects again.
+- The stack now runs with the clock fix (`669d9b0`).
+
+**From the official manual** (ZOOM75 TIGA Operation Instructions V1.0, sent by Michi):
+
+- Without the cable the keyboard sleeps after **10 minutes** without typing (default). Space+X held while plugging in USB makes it 60, Space+Z 10 again.
+  Michi's stopwatch: display still on after 4.5 minutes, which fits. The manual does not say what the display does during sleep.
+- **Fn+Delete: "LCD On/Off, allowing APP to wake up".** So the display can be switched off at any time, on the cable too: the bar must survive that in
+  everyday use. The payload and the PC program check both off-flags (`0x110038BE`, `0x110038CB`). Which one Fn+Delete sets is not known yet.
+- **Fn+Right Shift+R: "Manually reset the keyboard and restart".** Not in our recovery notes, which say only the battery helps. Not tried: whether it also
+  restarts the display chip, and whether it still works when that chip hangs.
+- Do not press: Space+Backspace for 5 s (factory settings), Fn+Caps for 3 s without the cable (off; normal keys don't wake it).
+- The sleep test can use Fn+Delete instead of pulling the cable. First without the bar: does the display go dark, and what does it show when it comes back?
+
+**2026-12-25: the bar survives display sleep.** Correction to the list above: **Fn+Delete puts the display really to sleep** (Bluetooth link gone,
+start animation afterwards), it does not only switch the panel off.
+
+- Three sleeps in one run with real music: link gone for 7, 12 and 18 s. Each time the bar took itself out first, and nothing hung.
+- After waking the bar is back in about 6 s. Hands off, it also returns to the music page by itself (seen once; the other two times Michi was faster).
+- The picture was still in the display's memory each time, so nothing had to be sent again.
+- An old freeze did not go away with Fn+Delete (Michi, from memory). Fn+Right Shift+R is untested; try it before the battery if the display ever hangs.
+- Open before the release: more sleeps, the 10-minute sleep without the cable, seek and quick double skip on the keyboard.
+- Details: `tiga-runtime-lab/docs/LAB_NOTES.md`. Next: build the bar into the normal stack.
+
+**2026-12-25, evening: the bar is built into the normal stack, in `tiga-dev` only.** Not yet run on the keyboard in this form.
+
+- **How it works:** `tiga_bar.py` takes the uploader's place. Songs go through the bar program; the clock, the black screen and every fallback go
+  through the normal uploader, one picture at a time, so they stay on the display when the PC is off.
+- **Off by default.** The switch is an empty file `progress_bar_on.txt` in the project folder, read at each start (`bar_payload/README.md`).
+- **After any surprise** (other firmware, unexpected memory, a program that stands still) the original jump is put back, songs are shown the normal way
+  and the bar stays off until the next start. If the jump cannot be put back, the stack halts and asks for the battery.
+- **Counting to 50:** `STATUS_STACK.ps1` shows the runs; `logs/progress_bar_runs.log` has a line for each. A run is one stretch of music, from the first song
+  until the clock or a stop. Only "ok" counts. "CUT OFF" means the PC went off during a song; harmless, but not counted.
+- **Tested offline** with the real display code against a simulated keyboard: 57 tests, among them a lost connection or an abort at any moment and
+  the display falling asleep at any moment. The supervisor suites pass too.
+- `payload.bin` can be rebuilt byte for byte from the public meletricks SDK and our four files, so the release needs nothing from the private lab repo.
+- **Needs one more package** for the stack's Python 3.14: bleak 1.1.1 with winrt 3.2.1, the versions of the successful runs (`requirements-bar.txt`).
+
+Open, in this order: install the package, a first watched run of this version, then push, pull request and the live copy with the switch on, then 50 runs.
+Not started: the bar in the installer version.
+
+**2026-12-25, 18:46–18:56: first run of the stack version on the keyboard: passed.** Started by hand from `tiga-dev`, without the supervisor.
+
+- Two runs, both "ok": 6 pictures in 0.9–2.5 s, none damaged, one display sleep (bar back about 4 s after the link), clean end.
+- **Clock and back works**, but each way takes about 12 s, which Michi noticed. Clock: 2 s to take the bar out, 5 s to connect, 5 s upload.
+  Bar: 4 s to connect and check, 4 s until the picture is there, 4 s to load the program. The normal stack stays connected and needs about 5 s.
+- Idea: connect and load the program while the clock is still showing. Then only the picture is left when the music starts. Best done before the
+  50 runs, because the count should be for the code that is released.
+- Not seen on the keyboard yet: a skip in the middle of a transfer (the PC never picked up the skipped songs), the 10-minute sleep on battery.
+- Not logged: jumps and pauses (Michi: looked right).
+
+**2026-12-25, later: faster start after the clock, offline only.** While the clock is showing, `tiga_bar.py` now stays connected and has everything loaded
+except the picture. In the simulator a song is on the display 3.6–5.1 s after it starts; on the keyboard it was 12 s before. To be measured.
+
+- **New risk, and what guards it:** the code now waits in the display's memory for minutes or hours, not seconds. That nothing else uses this memory is well
+  supported but not proven. So the PC keeps reading it back, all of it about every 25 s. Any change stops the bar before it starts, and the run log says so.
+- It looks at the display every 3–4 s. If it was asleep, or a look came too late, everything is loaded again.
+- If the link is lost while waiting, it does not search for the keyboard until the music starts: endless searching could disturb other Bluetooth devices.
+  The start then takes about 12 s as before.
+- **Fixed on the way:** after a cut-off run, a quick restart that could not find the keyboard forgot to wait until the bar had left by itself. A normal upload
+  could then have started while the bar was still on. Never happened on the keyboard; found by a new test.
+- 70 bar tests now. Next: a short watched run, then push, pull request and the live copy.
+
+**2026-12-25, 20:51–20:56: faster start on the keyboard: passed.** Started by hand from `tiga-dev`, without the supervisor.
+
+- **A song was on the display about 3 s after the PC noticed the music**, with the bar, instead of about 12 s. The PC had waited with everything loaded for
+  about a minute while the clock was showing. Measured once.
+- Two runs, both "ok": 3 pictures in 2.0–2.5 s, none damaged, no lost link, clean end. The clock still takes about 12 s.
+- The second wait (about 30 s) ended with the test, as planned, without a start.
+- Still not seen on the keyboard: a skip in the middle of a transfer, a long wait (hours), display sleep while waiting, the 10-minute sleep on battery,
+  a start through the normal stack.
+- `main` (the clock fix from pull request 63) is merged into the branch. Next: pull request, then the live copy with the switch on, then 50 runs.
+
+**2026-12-25, 21:10: everything is pushed, the next release is prepared as v0.4.0-beta.1, not published.**
+
+- The progress bar is [pull request 64](https://github.com/MichiG21/tiga-zoom75-windows-media-display/pull/64), open. The lab repository is pushed to your private copy.
+- **README** updated: about 5 s per song, a section on the progress bar with its risks, the controller tip.
+- **Release:** version name, changelog, release text (`docs/RELEASE_TEXT_v0.4.0-beta.1.md`) and checklist are ready. No tag, because your rule is
+  50 runs first and the checklist has two hand-done checks still open.
+- **For you to decide:** merging pull request 64; then the live copy (pull, rebuild `tiga_windows_media_snapshot.exe`, create `progress_bar_on.txt`), after which
+  the 50 runs count. And whether those two older checks are still needed: several days of upload logs since pull request 41, and a test of the setup file.
+- A photo of the bar on the keyboard would suit the README.
+- Still untracked in tiga-dev, still undecided: `.claude/`, `.scratch/`, `graphify-out/`, `docs/speed-investigation/`.
+
+**2026-12-25, 21:15: the first automatic checks of pull request 64 failed; the bar was not the reason.** The start-script test ran `tiga_bar.py` with `py`,
+which on GitHub is a Python without Pillow. Reproduced here with `PY_PYTHON` and `PY_PYTHON3` set to 3.10: the same 4 failures. The test now picks a
+Python that has Pillow and prints the program's last error line.

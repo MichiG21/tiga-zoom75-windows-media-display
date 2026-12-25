@@ -103,11 +103,16 @@ Runtime logs stay local and are ignored by Git.
 ├── STATUS_STACK.ps1
 ├── install_tiga_startup.ps1
 ├── tiga_startup_supervisor.ps1
-├── tiga_windows_nowplaying_v2.py   (the renderer; imports the four below)
+├── tiga_windows_nowplaying_v2.py   (the renderer; imports the four below and tiga_bar_state.py)
 ├── tiga_render_text.py             (fonts and text layout)
 ├── tiga_render_freshness.py        (freshness gate)
 ├── tiga_render_stream.py           (DLX stream install)
 ├── tiga_render_loop.py             (main loop)
+├── tiga_bar.py                     (live progress bar: takes the uploader's place when it is on)
+├── tiga_bar_player.py              (loads the bar's program and keeps it fed)
+├── tiga_bar_protocol.py            (the only memory reads and writes it may do)
+├── tiga_bar_state.py               (the renderer's part: position and pictures for the bar)
+├── bar_payload/                    (the program on the display chip, and how to turn it on)
 ├── tiga_windows_media_snapshot.cpp
 ├── tiga_display_control.cpp
 ├── windows_ble_probe/

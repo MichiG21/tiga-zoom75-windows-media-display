@@ -9,13 +9,16 @@ redirected into a temporary directory.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import zlib
 from pathlib import Path
 
@@ -23,6 +26,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+import tiga_bar_protocol  # noqa: E402
 import tiga_render_stream  # noqa: E402
 
 
@@ -191,6 +195,30 @@ class TextLayoutTests(unittest.TestCase):
         items = self.layout("Title", "Artist", "A rather long album title that needs two lines")
         self.assertEqual(self.count(items, "album"), 2)
         self.assert_no_overlap(items)
+
+
+class ProgressBarTests(SandboxedRenderer):
+    def test_the_picture_leaves_the_place_of_the_live_bar_empty(self):
+        long = "Wq" * 60
+        song = {"title": long, "artist": long, "album": long, "duration_ms": 200_000, "state": "Playing"}
+        x, y, w, h = tiga_bar_protocol.BAR
+        for self.r.BAR, colours in ((True, 1), (False, 2)):
+            picture = self.r.render_media(song)
+            self.assertEqual(len(picture.crop((x, y - 2, x + w, y + h + 2)).getcolors()), 1, "something is drawn where the bar goes")
+            short = self.r.render_media({**song, "title": "A", "artist": "B", "album": "C"})
+            self.assertEqual(len(short.crop((8, self.r.DIVIDER_Y - 1, 312, self.r.DIVIDER_Y + 1)).getcolors()), colours)
+
+    def test_the_position_file_is_written_only_with_bar(self):
+        self.assertFalse(self.r.parse_args([]).bar)
+        self.assertTrue(self.r.parse_args(["--bar"]).bar)
+        parts = {}
+        self.r.write_display = lambda image, reason: ("f1", "crc")
+        media = self.tmp / "session_01_bulk_stream.bin.media"
+        for self.r.BAR in (False, True):
+            with unittest.mock.patch.object(self.r.tiga_render_loop, "run", lambda **k: parts.update(k)), contextlib.redirect_stdout(io.StringIO()):
+                self.r.main()
+            self.assertEqual(parts["write_display"](None, "test"), ("f1", "crc"))
+            self.assertEqual(media.exists(), self.r.BAR)
 
 
 class ArtworkChangeTests(SandboxedRenderer):

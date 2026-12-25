@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
+import tiga_bar_state
 import tiga_dlx
 import tiga_render_loop
 import tiga_render_stream
@@ -61,6 +62,9 @@ COVER_SIZE = 122
 # --dlx-frames 1, and the uploader must also be given --allow-single-frame.
 DLX_FRAMES = 2
 DLX_LAYOUT = "index"
+
+# The live progress bar (tiga_bar.py) draws below the text: the picture then has no line there.
+BAR = False
 
 # The decoded line under a field written entirely in Morse code. Off: --no-morse-subtitle.
 MORSE_SUBTITLE = True
@@ -327,7 +331,8 @@ def render_media(media: dict) -> Image.Image:
     ):
         draw_text(draw, (text_x, y), line, font, fill)
 
-    draw.line((8, DIVIDER_Y, 312, DIVIDER_Y), fill=(45, 45, 50), width=1)
+    if not BAR:
+        draw.line((8, DIVIDER_Y, 312, DIVIDER_Y), fill=(45, 45, 50), width=1)
     draw.text((8, 146), "NOW PLAYING", font=label_font, fill=(210, 210, 216))
 
     duration = format_duration_ms(media.get("duration_ms", 0))
@@ -447,18 +452,27 @@ def main():
     print(f"Run ID      : {RUN_ID}")
     if DLX_FRAMES != 2:
         print(f"DLX         : {DLX_FRAMES}-frame container, layout={DLX_LAYOUT} (trial 2026-11-11, docs/DLX_FORMAT.md)")
+    if BAR:
+        print("Progress bar: on (tiga_bar.py)")
     print("Ctrl+C to stop.")
     print()
 
+    parts = {
+        "snapshot": snapshot,
+        "write_display": write_display,
+        "render_standby": render_standby,
+        "render_black": render_black,
+        "render_media": render_media,
+    }
+    if BAR:
+        bar = tiga_bar_state.BarState(ACTIVE_STREAM.with_name(ACTIVE_STREAM.name + ".media"), **parts)
+        parts = {name: getattr(bar, name) for name in parts}
+
     tiga_render_loop.run(
+        **parts,
         log=log,
-        snapshot=snapshot,
-        write_display=write_display,
         write_command_ack=write_command_ack,
         read_control_command=read_control_command,
-        render_standby=render_standby,
-        render_black=render_black,
-        render_media=render_media,
         media_key=media_key,
         print_media=print_media,
         command_file=COMMAND_FILE,
@@ -481,6 +495,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--no-morse-subtitle", dest="morse_subtitle", action="store_false",
         help="do not add a decoded line under titles written entirely in Morse code",
     )
+    parser.add_argument(
+        "--bar", action="store_true",
+        help="write the playback position for the live progress bar (tiga_bar.py); set by the supervisor",
+    )
     return parser.parse_args(argv)
 
 
@@ -489,4 +507,5 @@ if __name__ == "__main__":
     DLX_FRAMES = _args.dlx_frames
     DLX_LAYOUT = _args.dlx_layout
     MORSE_SUBTITLE = _args.morse_subtitle
+    BAR = _args.bar
     main()
