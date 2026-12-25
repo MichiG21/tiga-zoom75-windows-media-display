@@ -3329,3 +3329,13 @@ found that deep sleep may start after 8-9 s and not 10, so the bar program now k
   restarts the display chip, and whether it still works when that chip hangs.
 - Do not press: Space+Backspace for 5 s (factory settings), Fn+Caps for 3 s without the cable (off; normal keys don't wake it).
 - The sleep test can use Fn+Delete instead of pulling the cable. First without the bar: does the display go dark, and what does it show when it comes back?
+
+**2026-12-25: the bar survives display sleep.** Correction to the list above: **Fn+Delete puts the display really to sleep** (Bluetooth link gone,
+start animation afterwards), it does not only switch the panel off.
+
+- Three sleeps in one run with real music: link gone for 7, 12 and 18 s. Each time the bar took itself out first, and nothing hung.
+- After waking the bar is back in about 6 s. Hands off, it also returns to the music page by itself (seen once; the other two times Michi was faster).
+- The picture was still in the display's memory each time, so nothing had to be sent again.
+- An old freeze did not go away with Fn+Delete (Michi, from memory). Fn+Right Shift+R is untested; try it before the battery if the display ever hangs.
+- Open before the release: more sleeps, the 10-minute sleep without the cable, seek and quick double skip on the keyboard.
+- Details: `tiga-runtime-lab/docs/LAB_NOTES.md`. Next: build the bar into the normal stack.
