@@ -3356,3 +3356,13 @@ start animation afterwards), it does not only switch the panel off.
 
 Open, in this order: install the package, a first watched run of this version, then push, pull request and the live copy with the switch on, then 50 runs.
 Not started: the bar in the installer version.
+
+**2026-12-25, 18:46–18:56: first run of the stack version on the keyboard: passed.** Started by hand from `tiga-dev`, without the supervisor.
+
+- Two runs, both "ok": 6 pictures in 0.9–2.5 s, none damaged, one display sleep (bar back about 4 s after the link), clean end.
+- **Clock and back works**, but each way takes about 12 s, which Michi noticed. Clock: 2 s to take the bar out, 5 s to connect, 5 s upload.
+  Bar: 4 s to connect and check, 4 s until the picture is there, 4 s to load the program. The normal stack stays connected and needs about 5 s.
+- Idea: connect and load the program while the clock is still showing. Then only the picture is left when the music starts. Best done before the
+  50 runs, because the count should be for the code that is released.
+- Not seen on the keyboard yet: a skip in the middle of a transfer (the PC never picked up the skipped songs), the 10-minute sleep on battery.
+- Not logged: jumps and pauses (Michi: looked right).
