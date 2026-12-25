@@ -3366,3 +3366,15 @@ Not started: the bar in the installer version.
   50 runs, because the count should be for the code that is released.
 - Not seen on the keyboard yet: a skip in the middle of a transfer (the PC never picked up the skipped songs), the 10-minute sleep on battery.
 - Not logged: jumps and pauses (Michi: looked right).
+
+**2026-12-25, later: faster start after the clock, offline only.** While the clock is showing, `tiga_bar.py` now stays connected and has everything loaded
+except the picture. In the simulator a song is on the display 3.6–5.1 s after it starts; on the keyboard it was 12 s before. To be measured.
+
+- **New risk, and what guards it:** the code now waits in the display's memory for minutes or hours, not seconds. That nothing else uses this memory is well
+  supported but not proven. So the PC keeps reading it back, all of it about every 25 s. Any change stops the bar before it starts, and the run log says so.
+- It looks at the display every 3–4 s. If it was asleep, or a look came too late, everything is loaded again.
+- If the link is lost while waiting, it does not search for the keyboard until the music starts: endless searching could disturb other Bluetooth devices.
+  The start then takes about 12 s as before.
+- **Fixed on the way:** after a cut-off run, a quick restart that could not find the keyboard forgot to wait until the bar had left by itself. A normal upload
+  could then have started while the bar was still on. Never happened on the keyboard; found by a new test.
+- 70 bar tests now. Next: a short watched run, then push, pull request and the live copy.

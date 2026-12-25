@@ -29,6 +29,7 @@ class DisplayTests(SimulatedKeyboard):
         self.dir = Path(tmp.name)
         self.stream = self.dir / "stream.bin"
         self.uploads, self.frames, self.code = [], 0, 0
+        self.links, self.linked = 0, False
         self.reachable = lambda: not (self.kb.drops and self.kb.dark)
         self.new_display()
         self.out = io.StringIO()
@@ -55,13 +56,21 @@ class DisplayTests(SimulatedKeyboard):
 
     async def connect(self, address, trace, action):
         self.assertEqual(address, "AA")
+        self.links += 1
         if not self.reachable():
+            self.kb.pass_time(15)
             raise OSError("no advertisement")
-        await action(self.kb)
+        self.kb.pass_time(3)
+        self.linked = True
+        try:
+            await action(self.kb)
+        finally:
+            self.linked = False
 
     def uploader(self, command):
         """The normal uploader: one frame with --once, otherwise until it is stopped."""
         self.assertFalse(self.kb.on, "a normal upload while the bar is on the keyboard")
+        self.assertFalse(self.linked, "a normal upload while this program holds the link")
         self.uploads.append((self.shown(), "--once" in command))
         self.kb.pass_time(5)
         if not self.code:
@@ -116,7 +125,7 @@ class DisplayTests(SimulatedKeyboard):
         self.assertEqual(self.delivered(), "f4")
         self.assertIsNone(self.side(".bar"))
         self.assertEqual(len(self.runs()), 1)
-        self.assertRegex(self.runs()[0], r"run 1  ok  0 min 5\d s  2 pictures, left 0 times by itself, link lost 0 times, 0 damaged")
+        self.assertRegex(self.runs()[0], r"run 1  ok  0 min (4[89]|5\d) s  2 pictures, left 0 times by itself, link lost 0 times, 0 damaged")
 
     def test_a_stop_takes_the_bar_out(self):
         self.render(RED)
@@ -166,6 +175,71 @@ class DisplayTests(SimulatedKeyboard):
         self.render(RED)
         self.run_for(30, (10, lambda: self.side(".device", "address=AA\n")), (29, lambda: self.assertTrue(self.kb.on)))
         self.assertEqual(self.uploads, [("red", True)])
+
+    def test_music_that_starts_while_the_keyboard_is_still_searched_for(self):
+        seen = []
+
+        def back():
+            self.reachable = lambda: True
+
+        self.reachable = lambda: False
+        self.render(RED)
+        self.run_for(120, (50, back), (100, lambda: seen.append((self.is_shown(RED, 100), "logged" in self.side(".bar"), "started_at" in self.side(".bar")))))
+        self.assertEqual(seen, [(None, False, True)])
+        self.assertIn("run 1  ok  1 min 0", self.runs()[0])  # from the moment it was found
+        self.assertIsNone(self.side(".bar"))
+
+    # ---- while the clock is showing
+
+    def test_a_song_after_the_clock_is_there_in_five_seconds(self):
+        seen = []
+        self.render(CLOCK, song=False)
+        self.run_for(90, (40, lambda: seen.append((self.linked, self.kb.on, self.side(".bar"), self.delivered()))), (41, lambda: self.render(RED)),
+                     (46, lambda: seen.append(self.is_shown(RED, 5))), (48, lambda: seen.append(self.delivered())))
+        self.assertEqual(seen, [(True, False, None, "f1"), None, "f2"])
+        self.assertEqual((self.uploads, len(self.runs())), ([("clock", True)], 1))
+        self.assertRegex(self.runs()[0], r"run 1  ok  0 min (49|50) s")  # the wait before it does not count
+
+    def test_another_clock_while_waiting_is_uploaded_and_the_wait_goes_on(self):
+        self.render(CLOCK, song=False)
+        self.run_for(90, (30, lambda: self.render(CLOCK2, song=False)), (60, lambda: self.render(CLOCK2, song=False)),
+                     (80, lambda: self.assertTrue(self.linked)))
+        self.assertEqual((self.uploads, self.delivered(), self.runs()), ([("clock", True), ("clock2", True)], "f3", []))
+
+    def test_a_link_lost_while_waiting_is_not_searched_for_until_the_music_starts(self):
+        def gone():
+            self.reachable = lambda: False
+            self.kb.kind, self.kb.at = "drop", self.kb.n
+
+        def back():
+            self.kb.kind, self.reachable = None, lambda: True
+            self.render(RED)
+
+        links = []
+        self.render(CLOCK, song=False)
+        self.run_for(300, (30, gone), (60, lambda: links.append(self.links)), (240, lambda: links.append(self.links)), (241, back),
+                     (270, lambda: self.is_shown(RED, 29)))
+        self.assertEqual(links[0], links[1])
+        self.assertLessEqual(links[0], 2)
+        self.assertEqual(self.uploads, [("clock", True)])
+
+    def test_the_pc_going_off_while_waiting_is_no_run(self):
+        self.render(CLOCK, song=False)
+        self.kb.events = {self.kb.clock + 30: lambda: (_ for _ in ()).throw(KeyboardInterrupt())}
+        with self.assertRaises(KeyboardInterrupt):
+            self.display.run()
+        self.assertIsNone(self.side(".bar"))
+        self.new_display()
+        self.run_for(20)
+        self.assertEqual(self.runs(), [])
+
+    def test_a_problem_while_waiting_leaves_the_clock_and_the_next_song_goes_the_normal_way(self):
+        self.render(CLOCK, song=False)
+        self.kb.events = {self.kb.clock + 30: lambda: self.kb.poke(bp.CODE, b"\xEE"), self.kb.clock + 90: lambda: self.render(RED),
+                          self.kb.clock + 150: lambda: self.side(".stop", "x")}
+        self.assertEqual(self.display.run(), 0)
+        self.assertEqual((self.uploads, self.kb.on), ([("clock", True), ("red", False)], False))
+        self.assertIn("PROBLEM", self.runs()[0])
 
     # ---- things go wrong
 
@@ -256,7 +330,21 @@ class DisplayTests(SimulatedKeyboard):
         self.new_display()
         self.run_for(80)
         self.assertEqual(self.uploads, [("clock", True)])
-        self.assertRegex(self.runs()[0], "run 1  CUT OFF  0 min (29|30) s")
+        self.assertRegex(self.runs()[0], "run 1  CUT OFF  0 min 2[67] s")
+
+    def test_a_cut_off_run_is_waited_for_even_if_the_keyboard_was_not_found_since(self):
+        self.render(RED)
+        self.kb.events = {self.kb.clock + 30: lambda: (_ for _ in ()).throw(KeyboardInterrupt())}
+        with mock.patch.object(player.Player, "end", side_effect=OSError("killed")), self.assertRaises(KeyboardInterrupt):
+            self.display.run()
+        self.reachable = lambda: False
+        self.new_display()
+        self.run_for(80, (10, lambda: self.render(CLOCK, song=False)))
+        self.assertEqual((self.uploads, len(self.runs())), ([("clock", True)], 1))  # self.uploader checks that the bar is gone
+        self.side(".stop", "x")
+        self.new_display()
+        self.display.run()
+        self.assertEqual(len(self.runs()), 1)
 
     def test_a_failed_upload_ends_with_the_uploaders_code(self):
         self.code = 20

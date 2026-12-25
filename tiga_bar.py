@@ -5,6 +5,7 @@
 
 Songs go into the display's RAM together with the bar (tiga_bar_player.py). The clock and the
 black screen go through the normal uploader, one at a time, so they stay when the PC is off.
+While they are showing, everything but the next song's picture is loaded ahead.
 If anything about the bar is not as expected, the normal uploader does everything, as without
 the bar. Its exit codes are passed on, so the supervisor needs no second set of rules.
 
@@ -117,6 +118,7 @@ class Display:
         self.trace: collections.deque = collections.deque(maxlen=400)
         self.stack, self.off = stack, logs / "progress_bar_off.txt"
         self.bar_on = not stack or not self.off.exists() or self.off.read_text(encoding="utf-8").split("\n")[0] != stack
+        self.ahead = False  # load the bar while the clock is showing: once per clock, so no endless search for the keyboard
         self.done: tuple | None = None  # the last frame the uploader delivered
         self.displayed = ""  # its CRC, while the bar has not been on since
 
@@ -136,7 +138,16 @@ class Display:
         if marker and "logged" not in marker:
             ended = self.files.path(".bar").stat().st_mtime
             say("BAR an earlier run ended without taking the bar out; it does that by itself after 30 s.")
+            self.mark_logged()
             self.log_run("CUT OFF", float(marker.get("started_at") or ended), ended, "the PC or the program ended while the bar was on")
+
+    def mark_logged(self):
+        """So that a run is counted once. The next upload still waits for the marker, so its time stays."""
+        marker = self.files.path(".bar")
+        if marker.exists():
+            seen = marker.stat().st_mtime_ns
+            self.files.write(".bar", logged="yes")
+            os.utime(marker, ns=(seen, seen))
 
     # ---- the main loop
 
@@ -146,7 +157,8 @@ class Display:
             frame = self.files.frame()
             if frame is None:
                 pass
-            elif frame.media and self.bar_on and self.address() and not self.files.path(".session").exists():
+            elif (frame.media or self.ahead and (frame.id, frame.crc) == self.done) and self.bar_on \
+                    and self.address() and not self.files.path(".session").exists():
                 code = self.show_bar()
                 if code:
                     return code
@@ -155,6 +167,7 @@ class Display:
                 code = self.upload(frame)
                 if code or not self.bar_on:
                     return code
+                self.ahead = True
             time.sleep(POLL)
         say("STOP requested; the bar is not on the keyboard.")
         return 0
@@ -198,23 +211,27 @@ class Display:
     # ---- with the bar
 
     def show_bar(self) -> int:
-        """Until something else than a song is to be shown. Not 0: the keyboard needs its battery disconnected."""
-        show, started = Show(), time.time()
+        """Waits for music if there is none, then shows it until something else is to be shown.
+        Not 0: the keyboard needs its battery disconnected."""
+        show, started, marked = Show(), time.time(), False
         player = Player(self.code, show, lambda text: say("BAR " + text), self.save_original, self.files.delivered)
         marker = self.files.path(".bar")
-        self.files.write(".bar", started_at=started, run_id=os.environ.get("TIGA_RUN_ID", ""))
-        self.displayed = ""
+        self.ahead = False
 
         def wanted() -> bool:
+            nonlocal started, marked
             if self.files.stop_requested():
                 return False
-            if not player.lost and marker.exists():
-                os.utime(marker, (time.time(),) * 2)
             frame = self.files.frame()
             if frame is None:
                 return True
             if frame.media is None:
-                return False
+                return show.picture is None and not player.lost and (frame.id, frame.crc) == self.done
+            if marked and not player.lost and marker.exists():
+                os.utime(marker, (time.time(),) * 2)
+            elif not player.lost:
+                started, marked, self.displayed = started if marked else time.time(), True, ""
+                self.files.write(".bar", started_at=started, run_id=os.environ.get("TIGA_RUN_ID", ""))
             show.picture, show.frame = frame.picture, (frame.id, frame.crc)
             show.bar, show.playing, show.at = frame.media["bar"], frame.media["playing"], frame.media["at"]
             show.position, show.duration = frame.media["position"], frame.media["duration"]
@@ -225,21 +242,18 @@ class Display:
         try:
             asyncio.run(play(player, connect, wanted))
         except LINK:
-            say("BAR no link at the end; the bar takes itself out after 30 s.")
+            say("BAR no link at the end" + ("; the bar takes itself out after 30 s." if player.touched else "."))
         except Exception as e:
             problem = f"{type(e).__name__}: {e}"
         code = self.after_problem(player, connect, problem) if problem else 0
-        if player.clean or not player.touched:
+        if player.clean:
             marker.unlink(missing_ok=True)
         if player.count["installed"] or problem:
             c = player.count
             self.log_run("PROBLEM" if problem else "ok", started, time.time(),
                          f"{c['pictures']} pictures, left {c['left']} times by itself, link lost {c['link lost']} times, "
                          f"{c['damaged']} damaged pictures{'; ' + problem if problem else ''}")
-            if marker.exists():  # the next upload still waits for it, so its time must stay
-                seen = marker.stat().st_mtime_ns
-                self.files.write(".bar", logged="yes")
-                os.utime(marker, ns=(seen, seen))
+        self.mark_logged()
         return code
 
     def save_original(self, saved: dict[int, bytes]):

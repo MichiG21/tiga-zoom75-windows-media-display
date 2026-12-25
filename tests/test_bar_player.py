@@ -153,6 +153,47 @@ class PlayerTests(SimulatedKeyboard):
         self.assertTrue(all(n < 60 for v, n in seen if v != 0x1234), seen)
         self.assertTrue(any(v == 0x1234 and n > 225 for v, n in seen))
 
+    # ---- while the clock is showing: everything but the jump is loaded ahead
+
+    def wait_for_music(self):
+        self.show.picture = None
+
+    def test_a_song_after_the_clock_only_needs_its_picture(self):
+        seen = []
+        self.wait_for_music()
+        self.play(60, (39, lambda: seen.append((self.kb.on, self.p.touched, self.said.count("The bar is on the keyboard.")))),
+                  (40, lambda: self.song(RED)), (46, lambda: seen.append((self.is_shown(RED, 6), self.owner()))))
+        self.assertEqual(seen, [(False, False, 0), (None, 1)])
+        self.assertGone()
+
+    def test_waiting_for_music_needs_little_traffic(self):
+        self.wait_for_music()
+        counts = []
+        self.play(140, (20, lambda: counts.append(self.kb.n)), (139, lambda: counts.append(self.kb.n)))
+        self.assertLess(counts[1] - counts[0], 119 * 6)  # 6 reads a second are about a fifth of the time
+        self.assertEqual([a for a, _, _ in self.kb.writes if a >= bp.PICTURES or a == bp.PATCH], [])
+
+    def test_memory_that_changes_while_waiting_is_noticed_and_never_runs(self):
+        for address in (bp.CODE, bp.CODE + len(CODE) - 1):
+            with self.subTest(address=hex(address)):
+                self.again()
+                self.wait_for_music()
+                with self.assertRaisesRegex(player.Stop, "changed while"):
+                    self.play(80, (20, lambda: self.kb.poke(address, b"\xEE")), (60, lambda: self.song(RED)))
+                self.assertNotIn(bp.PATCH, [a for a, _, _ in self.kb.writes])
+
+    def test_asleep_at_any_moment_while_waiting(self):
+        for start in (0.3, 3, 6, 8, 12, 20):
+            for length in (1, LOST - 0.5, LOST + 0.5, 20):
+                for song in (start + 0.1, start + length + 0.1, 45):
+                    with self.subTest(start=start, length=length, song=song):
+                        self.again()
+                        self.kb.forgetful = True
+                        self.wait_for_music()
+                        self.play(75, (start, lambda: self.kb.sleep_display(PANEL_OFF)), (start + length, lambda: self.kb.wake_display(PANEL_OFF)),
+                                  (song, lambda: self.song(RED)), (73, lambda: self.is_shown(RED, 73 - song)))
+                        self.assertGone()
+
     # ---- the display falls asleep
 
     def test_sleep_takes_the_bar_out_and_the_picture_page_brings_it_back(self):
@@ -349,19 +390,43 @@ class PlayerTests(SimulatedKeyboard):
         self.assertEqual(len(self.kb.writes), 1)
 
     def test_lost_connection_ends_by_itself(self):
-        self.play(12)
-        n = self.kb.n  # how many operations 12 s take
+        self.play(20)
+        n = self.kb.n  # how many operations 20 s take
         self.again()
-        self.kb.kind, self.kb.at = "drop", n - 30
+        self.kb.kind, self.kb.at = "drop", n - 20  # the bar is on, and not yet being taken out
         with self.assertRaises(OSError):
-            self.play(12, links=1)
-        self.assertTrue(self.p.lost and self.p.touched and not self.p.clean)
+            self.play(20, links=1)
+        self.assertTrue(self.kb.on and self.p.lost and self.p.touched and not self.p.clean)
         self.kb.run(31)
         self.assertFalse(self.kb.on)
 
+    def one_fault_while_waiting(self, kind):
+        def run():
+            self.wait_for_music()
+            self.play(24, (16, lambda: self.song(RED)))
+
+        run()
+        total = self.kb.n
+        for at in {*range(1, 420, 5), *range(total - 120, total + 1, 3)}:
+            self.again()
+            self.kb.kind, self.kb.at = kind, at
+            try:
+                run()
+            except (OSError, player.Stop, asyncio.CancelledError):
+                pass
+            self.kb.kind = None
+            self.kb.run(31)
+            self.assertFalse(self.kb.on, (kind, at))
+
+    def test_one_lost_operation_while_waiting(self):
+        self.one_fault_while_waiting("once")
+
+    def test_ctrl_c_while_waiting(self):
+        self.one_fault_while_waiting("cancel")
+
     def one_fault_anywhere(self, kind):
         """The simulator checks what runs and what is overwritten; afterwards the stock screen must come back."""
-        self.play(14)
+        self.play(18)
         total = self.kb.n
         self.assertGreater(total, 600)
         # shortcut: every 7th operation and every 2nd outside the picture; all of them if this ever fails
@@ -369,7 +434,7 @@ class PlayerTests(SimulatedKeyboard):
             self.again()
             self.kb.kind, self.kb.at = kind, at
             try:
-                self.play(14)
+                self.play(18)
             except (OSError, player.Stop, asyncio.CancelledError):
                 pass
             self.kb.kind = None

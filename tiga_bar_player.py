@@ -25,6 +25,7 @@ REPEAT = 10  # seconds between messages when nothing changes; the payload leaves
 DRIFT = 1.5  # seconds the bar may be off before it is corrected
 LOOK = 64  # picture packets between two looks whether the display sleeps
 SAFE = 5  # the payload's RAM may be lost 8-9 s after the display falls asleep
+WAIT = 3  # seconds between two looks while waiting for music; with the reads it must stay below SAFE
 
 LINK = (OSError, RuntimeError, asyncio.TimeoutError)  # a lost connection: tried again
 
@@ -37,7 +38,7 @@ class Show:
     """What the screen should show now. `at` is the time.time() at which `position` was true."""
 
     def __init__(self):
-        self.picture: bytes | None = None  # RGB565, big-endian, as in the stream
+        self.picture: bytes | None = None  # RGB565, big-endian, as in the stream; None: no music yet
         self.frame = ("", "")  # frame ID and CRC of the stream it came from
         self.bar = self.playing = False
         self.position = self.duration = 0
@@ -90,7 +91,12 @@ class Player:
                  delivered: Callable[[tuple, float], None] = lambda frame, seconds: None):
         self.code, self.show, self.say, self.save, self.delivered = code, show, say, save, delivered
         self.kb = None
-        self.begun = self.running = self.slow = self.slept = self.touched = self.clean = self.lost = False
+        self.begun = self.running = self.slow = self.slept = self.clean = False
+        self.touched = False  # the jump may be ours
+        self.loaded = False  # state and code were read back, and no look since then was dark or too late
+        self.awake = 0.0  # when the last look was
+        self.lost = True  # no link
+        self.parts = bp.pieces(bp.MAILBOX, bytes(bp.STATE_BYTES)) + bp.pieces(bp.CODE, code)
         self.ticks = self.key = self.sent = self.page = self.shown = None
         self.mem = [b"", b""]  # what the two picture buffers hold, as far as the PC knows
         self.art = self.on_screen = self.accepted = 0
@@ -108,6 +114,7 @@ class Player:
         now = await read(self.kb, bp.JUMP, len(bp.JUMP_ORIGINAL))
         if now not in (bp.JUMP_ORIGINAL, bp.JUMP_PATCHED):
             raise Stop(f"The jump is neither the original nor ours ({now.hex()})")
+        self.touched |= now == bp.JUMP_PATCHED
         return now == bp.JUMP_PATCHED
 
     async def asleep(self) -> bool:
@@ -117,7 +124,12 @@ class Player:
         if page and page != self.page and (self.page is None or (page, before) != (1, 0)):
             self.page = page
             self.say(f"The keyboard is on page {page}" + ("" if page == bp.MEDIA_PAGE else f"; the bar waits for page {bp.MEDIA_PAGE}"))
-        return bool(flags[14] or flags[27])
+        dark, now = bool(flags[14] or flags[27]), time.monotonic()
+        # Two looks less than SAFE apart, both awake: no sleep in between was long enough to lose the memory.
+        if dark or now - self.awake > SAFE:
+            self.loaded = False
+        self.awake = now
+        return dark
 
     async def begin(self):
         """Only while the display is awake."""
@@ -239,25 +251,39 @@ class Player:
             self.seq, self.art, position, duration, s.playing, back=self.page == bp.MEDIA_PAGE, **self.look)))
         self.sent = (time.time(), position, s.duration, s.playing)
 
-    async def install(self):
-        """Only while the original jump is in place: nothing runs in this memory."""
+    async def load(self):
+        """Everything but the jump. Only while the original one is in place: nothing runs in this memory."""
         if await self.asleep():
             return
-        self.touched = True
-        awake = time.monotonic()
-        parts = bp.pieces(bp.MAILBOX, bytes(bp.STATE_BYTES)) + bp.pieces(bp.CODE, self.code)
-        for n, (address, data) in enumerate(parts, 1):
+        self.loaded = True
+        for address, data in self.parts:
             await write(self.kb, address, data)
-            if n == len(parts):
-                await self.message()
-            # Two looks less than SAFE apart, both awake: no sleep in between was long enough to lose the memory.
             if await self.asleep():
                 return
-            if time.monotonic() - awake > SAFE:
+            if not self.loaded:
                 self.tell("The connection is very slow; trying again.")
                 return
-            awake = time.monotonic()
+
+    async def recheck(self):
+        """While waiting for music: one part of what was loaded, all of them about every 25 s."""
+        self.parts.append(self.parts.pop(0))
+        address, data = self.parts[-1]
+        same = await read(self.kb, address, len(data)) == data
+        if not await self.asleep() and self.loaded and not same:
+            raise Stop(f"The memory at {address:#x} changed while the bar was waiting for music")
+
+    async def install(self):
+        if not self.loaded:
+            await self.load()
+        if not self.loaded:
+            return
+        await self.message()
+        await self.asleep()
+        if not self.loaded:
+            return
         self.ticks = None
+        self.loaded = False  # once it has run, the state is no longer zero
+        self.touched = True
         await self.kb.write(bp.write_request(bp.PATCH, bp.PATCH_NEW))
         self.running = await self.jump()
         if self.running:
@@ -266,7 +292,8 @@ class Player:
 
     async def step(self):
         """One look at the keyboard, then whatever has to change."""
-        if self.show.picture is None:
+        waiting = self.show.picture is None
+        if waiting and self.loaded and time.monotonic() - self.awake < WAIT:
             return
         # Everything except the jump and these flags is in RAM that may be off while the display sleeps.
         if await self.asleep():
@@ -284,8 +311,9 @@ class Player:
         if not self.running:
             if await self.jump():
                 self.running = True  # the link dropped right after the jump was written
-                return
-            if await self.picture():
+            elif waiting:
+                await (self.recheck() if self.loaded else self.load())
+            elif await self.picture():
                 await self.install()
             return
         if await self.picture() and self.due():
@@ -326,10 +354,11 @@ async def play(player: Player, connect: Callable[[Callable], Awaitable], wanted:
         try:
             while wanted():
                 await player.step()
-                await kb.sleep(pause)
+                await kb.sleep(pause if player.show.picture else pause / 4)
             await player.end()
         except LINK:
             player.lost = True
+            player.loaded = False  # perhaps only half of it
             if not player.running:
                 player.mem = [b"", b""]
                 player.slept = True  # a sleep also ends the link; the payload checks the picture
