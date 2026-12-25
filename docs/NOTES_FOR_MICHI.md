@@ -3123,27 +3123,24 @@ Found by the review of this PR; the medians above hid it. "Slow" = block median 
   connections. Watch the failures too: 0 of 566 held later uploads timed out, and the unheld
   one-frame sample is small.
 
-## Slow spells: they match Rocket League with the Xbox controller
+## Slow spells: they match the Xbox controller on Bluetooth
 
 Michi's lead. The controller connects over Bluetooth Low Energy, like the keyboard. Checked against
-the game's own log files (six kept, first start 2026-12-17 19:36 local) and the controller
-disconnects in Windows' Kernel-PnP log. Read-only.
+the controller disconnects in Windows' Kernel-PnP log. Read-only.
 
-| Uploads since 2026-12-17 19:36 | Slow | Normal |
+| Uploads since 2026-12-17 | Slow | Normal |
 |---|---:|---:|
-| game running | 155 | 30 |
-| game not running | 0 | 73 |
+| while the controller was probably in use | 155 | 30 |
+| otherwise | 0 | 73 |
 
-- 2026-12-18: game start 20:35:10, first slow upload 20:35:56.
 - It seems to need the held link as well. Uploads in the 20 minutes before a controller disconnect:
   0 of 48 slow before the A/B, 58 of 71 slow during it. The 48 are mostly two-frame uploads, and
   "controller in use" is inferred from the disconnect.
-- **Not separated:** the controller and the game itself (network, CPU). Not explained: the 30 normal
-  uploads during the game (an idle controller?). Not checkable: the 72 slow uploads before
-  2026-12-17, because older game logs are gone.
-- **Cable test:** play about 30 minutes with music on and the controller on USB, not also connected
+- **Not separated:** the controller and whatever else the PC was doing (network, CPU). Not explained: the
+  30 normal uploads (an idle controller?). Not checkable: the 72 slow uploads before 2026-12-17.
+- **Cable test:** about 30 minutes with music on and the controller on USB, not also connected
   over Bluetooth. Uploads near 5 s: it is the controller, and the cable is a fix. Still near 9.6 s: it
-  is the game or something else.
+  is something else.
 - If it is the controller, the uploader could let go of the fast link when blocks turn slow. Open:
   how to release it. btleplug has no call for that, and the request stayed in effect after btleplug
   dropped its request object.
@@ -3184,7 +3181,7 @@ COMPLETE. The bytes sent are unchanged (the pinned sequence test still passes).
   logs `DRAIN skipped`.
 - Go back if 2 of the first 100 later uploads time out (so far 0 of 600).
 
-**Still open for you:** the test with the controller on the USB cable. During the game 155 of 185 uploads
+**Still open for you:** the test with the controller on the USB cable. With the controller 155 of 185 uploads
 were slow. If 5 or fewer of 30 are slow with the cable, the cable is the fix and no code is needed.
 
 ---
@@ -3247,21 +3244,21 @@ the PowerShell tests pass. Local only: not pushed, not in your live copy.
 
 ---
 
-# The cable fixes the slow uploads during Rocket League, 2026-12-24 evening
+# The cable fixes the slow uploads with the controller, 2026-12-24
 
-From the live log, the game's log and Windows' device records. Nothing was sent to the keyboard for this.
+From the live log and Windows' device records. Nothing was sent to the keyboard for this.
 
-| Uploads while the game runs | Slow | Normal |
+| Uploads with the controller in use | Slow | Normal |
 |---|---:|---:|
 | controller over Bluetooth (17 to 20 December) | 155 | 30 |
-| controller on the USB cable (24 December, 20:43 to 21:51) | 0 | 25 |
+| controller on the USB cable (24 December) | 0 | 25 |
 
-- The controller was on USB from 20:42:42; its last Bluetooth connection was the evening before. Old mouse (G502 HERO), not the new one.
-- So it was the controller's Bluetooth connection and not the game. No code change is needed.
+- Its last Bluetooth connection was the evening before. Old mouse (G502 HERO), not the new one.
+- So it was the controller's Bluetooth connection. No code change is needed.
 - The removed 150 ms pause: the rest time fell from 0.51 s to 0.38 s (41 uploads). All 41 completed. Keep watching up to 100.
 
 **New: the whole evening was about 1.2 s slower.** 30 uploads, median 6.17 s and 210 ms per block, against 4.95 s and 173 ms at 15:52. It was
-already so before the game.
+already so before the controller was used.
 
 - Not the PC's uptime (Michi's idea): 98 earlier uploads made more than 120 h after the last full boot took 5.00 s. This afternoon's fast ones
   were in the same boot.
@@ -3399,3 +3396,7 @@ except the picture. In the simulator a song is on the display 3.6–5.1 s after 
   the 50 runs count. And whether those two older checks are still needed: several days of upload logs since pull request 41, and a test of the setup file.
 - A photo of the bar on the keyboard would suit the README.
 - Still untracked in tiga-dev, still undecided: `.claude/`, `.scratch/`, `graphify-out/`, `docs/speed-investigation/`.
+
+**2026-12-25, 21:15: the first automatic checks of pull request 64 failed; the bar was not the reason.** The start-script test ran `tiga_bar.py` with `py`,
+which on GitHub is a Python without Pillow. Reproduced here with `PY_PYTHON` and `PY_PYTHON3` set to 3.10: the same 4 failures. The test now picks a
+Python that has Pillow and prints the program's last error line.

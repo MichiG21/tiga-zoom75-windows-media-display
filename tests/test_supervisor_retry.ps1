@@ -146,6 +146,9 @@ Assert-True ((Get-Content -Raw (Join-Path $RepoRoot "tiga_startup_supervisor.ps1
 
 # The real tiga_bar.py with a dummy uploader. Without a .device file it knows no keyboard,
 # so it cannot open Bluetooth and hands every frame to the uploader.
+# It needs Pillow, like the renderer. On GitHub "py" is another Python than the one that has it.
+$barPython = @(Get-Command python.exe, py.exe -ErrorAction SilentlyContinue | ForEach-Object Source | Where-Object {
+    & $_ -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('PIL') is None)"; $LASTEXITCODE -eq 0 })[0]
 $barStream = Join-Path $work "bar stream.bin"
 $barUploader = Join-Path $work "bar uploader.py"
 Set-Content -LiteralPath $barUploader -Encoding ASCII -Value @'
@@ -161,7 +164,7 @@ Set-Content -LiteralPath "$barStream.frame" -Encoding ASCII -Value "frame_id=f1"
 Set-Content -LiteralPath "$barStream.media" -Encoding ASCII -Value "{""crc32"": ""$crc"", ""media"": false}"
 $barArgs = Get-BarUploaderCommand -BarScript (Join-Path $RepoRoot "tiga_bar.py") -StreamPath $barStream -Logs $logs `
     -UploaderExe $python -UploaderArgs @($barUploader, "--stream", $barStream, "--allow-single-frame")
-$bar = Start-LoggedProcess -Name "ble" -FilePath $python -Arguments $barArgs -WorkingDirectory $work -StdOut (Join-Path $logs "bar.log") -StdErr (Join-Path $logs "bar.err.log")
+$bar = Start-LoggedProcess -Name "ble" -FilePath $barPython -Arguments $barArgs -WorkingDirectory $work -StdOut (Join-Path $logs "bar.log") -StdErr (Join-Path $logs "bar.err.log")
 for ($i = 0; $i -lt 200 -and -not (Test-Path "$barStream.seen"); $i++) { Start-Sleep -Milliseconds 100 }
 Start-Sleep -Milliseconds 800  # long enough for a wrong second upload
 $own = @(Get-CimInstance Win32_Process -Filter "Name LIKE 'py%'" | Where-Object { $_.CommandLine -match "bar stream\.bin" -and $_.CommandLine -match "tiga_bar\.py" } | ForEach-Object ProcessId)
@@ -170,7 +173,7 @@ Assert-True ($own.Count -gt 0 -and @($own | Where-Object { $_ -notin $found }).C
 $stopped = Request-UploaderStop -StreamPath $barStream -GetUploaderProcessIds { $own } -TimeoutSeconds 20
 [void]$bar.WaitForExit(5000)
 $barLog = Get-Content -Raw (Join-Path $logs "bar.log")
-Assert-True ($stopped.Outcome -eq "clean" -and $bar.ExitCode -eq 0) "it ends on a stop request ($($stopped.Outcome), code $($bar.ExitCode))"
+Assert-True ($stopped.Outcome -eq "clean" -and $bar.ExitCode -eq 0) "it ends on a stop request ($($stopped.Outcome), code $($bar.ExitCode)) $(Get-Content (Join-Path $logs "bar.err.log") -Tail 1)"
 $seen = @(Get-Content "$barStream.seen" -ErrorAction SilentlyContinue)
 Assert-True ($seen.Count -eq 1 -and $seen[0] -eq "$($bar.TigaRunId) --allow-single-frame --once") "it called the uploader once, with its arguments and run ID ($($seen -join '; '))"
 Assert-True ($barLog -match "run_id=$($bar.TigaRunId)" -and $barLog -cnotmatch "Z BAR ") "it logs its run ID and never tried the bar"
