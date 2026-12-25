@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Live progress bar (experimental, off by default)
+
+- **Songs can now show a progress bar that moves.** A small program in unused memory of the display
+  chip draws it, so only the position is sent, and a new song's picture arrives in about 2.5 s. The
+  clock still goes through the normal upload. It runs only on the one firmware it was made for; on
+  anything unexpected the bar is taken out and songs are shown the normal way until the next start.
+  `STATUS_STACK.ps1` counts its runs. How to turn it on: `bar_payload/README.md`. Not in the
+  installer yet.
+
 ### Speed
 
 - **One frame per upload instead of two identical ones: about 4.4 s instead of about 8.5 s**

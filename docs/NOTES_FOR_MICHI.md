@@ -3339,3 +3339,20 @@ start animation afterwards), it does not only switch the panel off.
 - An old freeze did not go away with Fn+Delete (Michi, from memory). Fn+Right Shift+R is untested; try it before the battery if the display ever hangs.
 - Open before the release: more sleeps, the 10-minute sleep without the cable, seek and quick double skip on the keyboard.
 - Details: `tiga-runtime-lab/docs/LAB_NOTES.md`. Next: build the bar into the normal stack.
+
+**2026-12-25, evening: the bar is built into the normal stack, in `tiga-dev` only.** Not yet run on the keyboard in this form.
+
+- **How it works:** `tiga_bar.py` takes the uploader's place. Songs go through the bar program; the clock, the black screen and every fallback go
+  through the normal uploader, one picture at a time, so they stay on the display when the PC is off.
+- **Off by default.** The switch is an empty file `progress_bar_on.txt` in the project folder, read at each start (`bar_payload/README.md`).
+- **After any surprise** (other firmware, unexpected memory, a program that stands still) the original jump is put back, songs are shown the normal way
+  and the bar stays off until the next start. If the jump cannot be put back, the stack halts and asks for the battery.
+- **Counting to 50:** `STATUS_STACK.ps1` shows the runs; `logs/progress_bar_runs.log` has a line for each. A run is one stretch of music, from the first song
+  until the clock or a stop. Only "ok" counts. "CUT OFF" means the PC went off during a song; harmless, but not counted.
+- **Tested offline** with the real display code against a simulated keyboard: 57 tests, among them a lost connection or an abort at any moment and
+  the display falling asleep at any moment. The supervisor suites pass too.
+- `payload.bin` can be rebuilt byte for byte from the public meletricks SDK and our four files, so the release needs nothing from the private lab repo.
+- **Needs one more package** for the stack's Python 3.14: bleak 1.1.1 with winrt 3.2.1, the versions of the successful runs (`requirements-bar.txt`).
+
+Open, in this order: install the package, a first watched run of this version, then push, pull request and the live copy with the switch on, then 50 runs.
+Not started: the bar in the installer version.

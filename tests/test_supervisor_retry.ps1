@@ -106,6 +106,7 @@ Assert-True ((Get-UploaderDecision -ExitCode 1 -Session @{ frame_id = "r-f0001" 
 # ---- Frames per upload (docs/DLX_FORMAT.md) -----------------------------------------
 Write-Host "== frames per upload"
 Assert-True ($DlxFrames -eq 1) "the setting is one frame per upload"
+$ProgressBar = $false  # whatever this folder's switch says; "progress bar" below tests it
 # Built exactly as tiga_startup_supervisor.ps1 builds them.
 $rendererArgs = @("-u", "renderer.py") + @(Get-RendererFrameArgs)
 $uploaderArgs = @('--stream', 's.bin', '--intra-block-ms', '0', '--confirm-flow-watch') + @(Get-UploaderFrameArgs)
@@ -125,6 +126,60 @@ foreach ($script in @("tiga_startup_supervisor.ps1", "installer\runtime\tiga_sta
     $uses = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -in 'Get-RendererFrameArgs', 'Get-UploaderFrameArgs' }, $true)).Count
     Assert-True ($parseErrors.Count -eq 0 -and $uses -eq 2) "$script parses and asks for both frame settings (errors $($parseErrors.Count), uses $uses)"
 }
+
+# ---- Live progress bar (tiga_bar.py) -------------------------------------------------
+Write-Host "== progress bar"
+$switchDir = Join-Path $work "switch"
+New-Item -ItemType Directory -Force -Path $switchDir | Out-Null
+Copy-Item -LiteralPath (Join-Path $RepoRoot "tiga_supervisor_common.ps1") -Destination $switchDir
+function Get-Switch { & { . (Join-Path $switchDir "tiga_supervisor_common.ps1"); $ProgressBar } }
+$before = Get-Switch
+Set-Content -LiteralPath (Join-Path $switchDir "progress_bar_on.txt") -Value "" -Encoding ASCII
+$withoutProgram = Get-Switch
+Set-Content -LiteralPath (Join-Path $switchDir "tiga_bar.py") -Value "" -Encoding ASCII
+Assert-True (-not $before -and -not $withoutProgram -and (Get-Switch)) "off by default; on with progress_bar_on.txt, but only where tiga_bar.py exists"
+$ProgressBar = $true
+Assert-True ((@(Get-RendererFrameArgs) -join ' ') -eq '--dlx-frames 1 --bar') "the renderer gets --bar when it is on"
+$ProgressBar = $false
+Assert-True ((@(Get-RendererFrameArgs) -join ' ') -eq '--dlx-frames 1') "and not when it is off"
+Assert-True ((Get-Content -Raw (Join-Path $RepoRoot "tiga_startup_supervisor.ps1")) -match '(?s)if \(\$ProgressBar\) \{\s+\$file = \$Python\s+\$bleArgs = Get-BarUploaderCommand') "the supervisor starts tiga_bar.py only when it is on"
+
+# The real tiga_bar.py with a dummy uploader. Without a .device file it knows no keyboard,
+# so it cannot open Bluetooth and hands every frame to the uploader.
+$barStream = Join-Path $work "bar stream.bin"
+$barUploader = Join-Path $work "bar uploader.py"
+Set-Content -LiteralPath $barUploader -Encoding ASCII -Value @'
+import os, sys
+stream = sys.argv[2]
+frame = open(stream + ".frame").read()
+open(stream + ".delivered", "w").write(frame)
+open(stream + ".seen", "a").write(os.environ["TIGA_RUN_ID"] + " " + " ".join(sys.argv[3:]) + "\n")
+'@
+[System.IO.File]::WriteAllBytes($barStream, (New-Object byte[] 111000))
+$crc = (& $python -c "import sys, zlib; print('%08x' % zlib.crc32(open(sys.argv[1], 'rb').read()))" $barStream).Trim()
+Set-Content -LiteralPath "$barStream.frame" -Encoding ASCII -Value "frame_id=f1", "crc32=$crc"
+Set-Content -LiteralPath "$barStream.media" -Encoding ASCII -Value "{""crc32"": ""$crc"", ""media"": false}"
+$barArgs = Get-BarUploaderCommand -BarScript (Join-Path $RepoRoot "tiga_bar.py") -StreamPath $barStream -Logs $logs `
+    -UploaderExe $python -UploaderArgs @($barUploader, "--stream", $barStream, "--allow-single-frame")
+$bar = Start-LoggedProcess -Name "ble" -FilePath $python -Arguments $barArgs -WorkingDirectory $work -StdOut (Join-Path $logs "bar.log") -StdErr (Join-Path $logs "bar.err.log")
+for ($i = 0; $i -lt 200 -and -not (Test-Path "$barStream.seen"); $i++) { Start-Sleep -Milliseconds 100 }
+Start-Sleep -Milliseconds 800  # long enough for a wrong second upload
+$own = @(Get-CimInstance Win32_Process -Filter "Name LIKE 'py%'" | Where-Object { $_.CommandLine -match "bar stream\.bin" -and $_.CommandLine -match "tiga_bar\.py" } | ForEach-Object ProcessId)
+$found = @(Get-UploaderProcessIds)
+Assert-True ($own.Count -gt 0 -and @($own | Where-Object { $_ -notin $found }).Count -eq 0) "STOP_STACK finds tiga_bar.py ($($own -join ','))"
+$stopped = Request-UploaderStop -StreamPath $barStream -GetUploaderProcessIds { $own } -TimeoutSeconds 20
+[void]$bar.WaitForExit(5000)
+$barLog = Get-Content -Raw (Join-Path $logs "bar.log")
+Assert-True ($stopped.Outcome -eq "clean" -and $bar.ExitCode -eq 0) "it ends on a stop request ($($stopped.Outcome), code $($bar.ExitCode))"
+$seen = @(Get-Content "$barStream.seen" -ErrorAction SilentlyContinue)
+Assert-True ($seen.Count -eq 1 -and $seen[0] -eq "$($bar.TigaRunId) --allow-single-frame --once") "it called the uploader once, with its arguments and run ID ($($seen -join '; '))"
+Assert-True ($barLog -match "run_id=$($bar.TigaRunId)" -and $barLog -cnotmatch "Z BAR ") "it logs its run ID and never tried the bar"
+
+$runLog = Join-Path $logs "progress_bar_runs.log"
+Assert-True ([string]::IsNullOrWhiteSpace((Show-ProgressBarRuns $logs 6>&1 | Out-String))) "STATUS says nothing before the first run"
+[System.IO.File]::WriteAllLines($runLog, [string[]]@("2026-12-26 10:00:00  run 1  ok  5 min 00 s  x", "2026-12-26 11:00:00  run 2  PROBLEM  1 min 00 s  x", "2026-12-26 12:00:00  run 3  CUT OFF  1 min 00 s  x"))
+$said = Show-ProgressBarRuns $logs 6>&1 | Out-String -Width 300
+Assert-True ($said -match "off; 3 runs, 1 ok, 1 with a problem" -and $said -match "run 3  CUT OFF") "STATUS counts the runs and shows the last one"
 
 # ---- Loop with dummy children --------------------------------------------------------
 
@@ -736,9 +791,9 @@ foreach ($script in "STOP_STACK.ps1", "STATUS_STACK.ps1", "tiga_startup_supervis
     $text["dev $script"] = Get-Content -Raw (Join-Path $RepoRoot $script)
     $text["packaged $script"] = Get-Content -Raw (Join-Path $RepoRoot "installer\runtime\$script")
 }
-Assert-True ($text["dev STOP_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_stream_watch_flow"')) "dev STOP_STACK keeps its process pattern"
+Assert-True ($text["dev STOP_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_bar.py|tiga_stream_watch_flow"')) "dev STOP_STACK keeps its process pattern"
 Assert-True ($text["packaged STOP_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_windows_nowplaying.exe|tiga_stream_watch_flow"')) "packaged STOP_STACK keeps its process pattern"
-Assert-True ($text["dev STATUS_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_stream_watch_flow"')) "dev STATUS_STACK keeps its process pattern"
+Assert-True ($text["dev STATUS_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying_v2.py|tiga_bar.py|tiga_stream_watch_flow"')) "dev STATUS_STACK keeps its process pattern"
 Assert-True ($text["packaged STATUS_STACK.ps1"] -match [regex]::Escape('"tiga_startup_supervisor|tiga_windows_nowplaying.exe|tiga_stream_watch_flow"')) "packaged STATUS_STACK keeps its process pattern"
 Assert-True ($text["dev tiga_startup_supervisor.ps1"] -match "TIGA startup supervisor launched \(pid \`$PID\)\." -and $text["packaged tiga_startup_supervisor.ps1"] -match "TIGA packaged startup supervisor launched \(pid \`$PID\)\.") "each supervisor keeps its log line"
 foreach ($file in "installer\runtime\START_STACK.ps1", "installer\runtime\STOP_STACK.ps1", "installer\runtime\STATUS_STACK.ps1", "installer\runtime\tiga_startup_supervisor.ps1") {

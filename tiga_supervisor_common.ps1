@@ -168,13 +168,33 @@ $RendererRestartDelay = 8
 $DlxFrames = 1
 
 function Get-RendererFrameArgs {
-    if ($DlxFrames -eq 1) { return @('--dlx-frames', '1') }
-    return @()
+    $frameArgs = @()
+    if ($DlxFrames -eq 1) { $frameArgs += '--dlx-frames', '1' }
+    if ($ProgressBar) { $frameArgs += '--bar' }
+    return $frameArgs
 }
 
 function Get-UploaderFrameArgs {
     if ($DlxFrames -eq 1) { return @('--allow-single-frame') }
     return @()
+}
+
+# ---- Live progress bar (tiga_bar.py) ----------------------------------------------
+#
+# Off unless the file progress_bar_on.txt is beside the supervisor. It is read once per
+# start: the renderer and the uploader must agree. When on, tiga_bar.py runs in the
+# uploader's place and calls the real one for the clock and as a fallback; it passes on
+# the uploader's exit codes, so everything below applies unchanged. It writes to the
+# display chip's RAM and only runs on the one firmware it was made for.
+$ProgressBarSwitch = "progress_bar_on.txt"
+$ProgressBar = (Test-Path -LiteralPath (Join-Path $PSScriptRoot $ProgressBarSwitch)) -and
+    (Test-Path -LiteralPath (Join-Path $PSScriptRoot "tiga_bar.py"))
+$StackId = New-RunId "stack"  # after a problem the bar stays off for the rest of this start
+
+function Get-BarUploaderCommand {
+    # The arguments for Python that run $UploaderExe with its $UploaderArgs through tiga_bar.py.
+    param([string]$BarScript, [string]$StreamPath, [string]$Logs, [string]$UploaderExe, [string[]]$UploaderArgs)
+    return @('-u', $BarScript, '--stream', $StreamPath, '--logs', $Logs, '--stack', $StackId, '--confirm-flow-watch', '--', $UploaderExe) + $UploaderArgs
 }
 
 # A sleep, resume or shutdown logged this close to a failure makes it host-suspend. On
@@ -916,6 +936,8 @@ function Show-StackStatus {
         foreach ($e in @($retry.events) | Select-Object -Last 4) { Write-Host "                $e" -ForegroundColor $color }
     }
 
+    Show-ProgressBarRuns $Logs
+
     $lastFailure = Get-ChildItem -Path $Logs -Filter "ble.log*" -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime |
         Select-String -Pattern "UPLOAD FAILED" -ErrorAction SilentlyContinue |
@@ -935,7 +957,21 @@ function Show-StackStatus {
 }
 
 function Get-UploaderProcessIds {
-    Get-CimInstance Win32_Process -Filter "Name = 'tiga_stream_watch_flow.exe'" | ForEach-Object { $_.ProcessId }
+    # With the progress bar on, tiga_bar.py holds the keyboard and stops on the same request.
+    Get-CimInstance Win32_Process -Filter "Name = 'tiga_stream_watch_flow.exe' OR (Name LIKE 'py%' AND CommandLine LIKE '%tiga_bar.py%')" |
+        ForEach-Object { $_.ProcessId }
+}
+
+function Show-ProgressBarRuns {
+    # The progress bar's lines of STATUS_STACK.ps1; nothing if it has never run.
+    param([string]$Logs)
+    $path = Join-Path $Logs "progress_bar_runs.log"
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $runs = @([System.IO.File]::ReadAllLines($path))
+    $ok = @($runs | Where-Object { $_ -match "  run \d+  ok  " }).Count
+    $problems = @($runs | Where-Object { $_ -match "  run \d+  PROBLEM  " }).Count
+    Write-Host "Progress bar  : $(if ($ProgressBar) { 'on' } else { 'off' }); $($runs.Count) runs, $ok ok, $problems with a problem"
+    Write-Host "                $($runs[-1])"
 }
 
 function Stop-ProcessesMatching {

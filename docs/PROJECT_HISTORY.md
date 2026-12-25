@@ -237,6 +237,10 @@ trial, step by step, is in `docs/DLX_FORMAT.md`. Don't rebuild any of this: run 
 
 ## 4. The progress bar — the central unsolved problem
 
+> **Solved since 2026-12-25, with the approach of §5:** a program in the display chip's RAM draws the
+> bar (`bar_payload/`, `tiga_bar.py`; how it was found: `tiga-runtime-lab/docs/LAB_NOTES.md`). What
+> follows still holds for the stock upload protocol.
+
 The original goal was cover art + title + artist + a **live progress bar**. Everything else
 works; the progress bar does not, and the reason is architectural.
 

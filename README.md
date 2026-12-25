@@ -79,7 +79,8 @@ The renderer returns to normal automatic behavior when launched normally.
 The project has been tested on one Windows PC and one Zoom75 TIGA, and the current release is still a **public beta**. Additional testing across Windows systems, Bluetooth adapters, TIGA firmware revisions, and media applications is welcome.
 
 - The TIGA can briefly show its built-in roar animation during a custom-image upload.
-- Each update takes 8–10 seconds to reach the keyboard, and there is no live progress bar. Both are limits of the keyboard's upload protocol.
+- Each update takes several seconds to reach the keyboard. That is a limit of the keyboard's upload protocol.
+- The live progress bar is experimental, off by default and not in the installer yet: see [bar_payload/README.md](bar_payload/README.md).
 - **Uploads are occasionally interrupted, cause unknown.** It happens most often on the first upload after the display software starts (about 1 in 3 in testing, against about 1 in 30 for later uploads). Most of these recover by themselves within a few minutes. The rest need a keyboard reset, which means opening the case and disconnecting the battery, because the TIGA has no power switch. See [BLE upload was interrupted](#ble-upload-was-interrupted-uploader-halted).
 - **Bluetooth must be on**, even with the keyboard plugged in over USB-C. When it's off, the log only says "The device is not ready for use". Turn it on and the display is picked up again within 5 minutes.
 - A Bluetooth adapter behind the PC case can cause interrupted uploads. Keep it in the open, near the keyboard.
