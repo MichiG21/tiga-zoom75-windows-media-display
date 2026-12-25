@@ -32,6 +32,9 @@
   example Standby) was dropped and never acknowledged, and Display Control waited out its timeout.
   The renderer now retries for about a second, then again on every poll until the ack lands. The
   frame record and the stream get the same retry.
+- **The clock comes back when Spotify gets stuck at the end of a song.** Spotify can go on reporting
+  "Playing" while it stands still at the end, so the last song stayed on the display, and at startup
+  it replaced the clock after 15 s. A song standing still at its end now counts as stopped.
 
 ### Uploads and recovery
 

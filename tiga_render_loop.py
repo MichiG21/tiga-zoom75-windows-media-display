@@ -68,6 +68,7 @@ def run(
     active_duration = 0
     held_since = None
     nonplaying_since = None
+    ended_at = None  # the last poll's position, if that was the end of the song
     query_error = None
     # An ack that a reader blocked: (command text, command, frame) and the tries so far.
     # Retried on every poll until it lands; a newer command's ack replaces it, because
@@ -154,6 +155,14 @@ def run(
                     gate.interrupt()
                 time.sleep(POLL_INTERVAL)
                 continue
+
+            # Spotify can hang at a song's end and keep reporting Playing (seen 2026-12-24). Only
+            # "unmoved at the end" counts as stopped: some players never move their position (issue #5).
+            position = int(media.get("position_ms") or 0)
+            ended_before = ended_at
+            ended_at = position if 0 < int(media.get("timeline_end_ms") or 0) <= position else None
+            if ended_at is not None and ended_at == ended_before:
+                media = {**media, "state": "Stopped"}
 
             state = str(media.get("state", ""))
             fp = media_fingerprint(media)
