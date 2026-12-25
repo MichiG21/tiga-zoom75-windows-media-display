@@ -3378,3 +3378,13 @@ except the picture. In the simulator a song is on the display 3.6–5.1 s after 
 - **Fixed on the way:** after a cut-off run, a quick restart that could not find the keyboard forgot to wait until the bar had left by itself. A normal upload
   could then have started while the bar was still on. Never happened on the keyboard; found by a new test.
 - 70 bar tests now. Next: a short watched run, then push, pull request and the live copy.
+
+**2026-12-25, 20:51–20:56: faster start on the keyboard: passed.** Started by hand from `tiga-dev`, without the supervisor.
+
+- **A song was on the display about 3 s after play was pressed**, with the bar, instead of about 12 s. The PC had waited with everything loaded for
+  about a minute while the clock was showing. Measured once.
+- Two runs, both "ok": 3 pictures in 2.0–2.5 s, none damaged, no lost link, clean end. The clock still takes about 12 s.
+- The second wait (about 30 s) ended with the test, as planned, without a start.
+- Still not seen on the keyboard: a skip in the middle of a transfer, a long wait (hours), display sleep while waiting, the 10-minute sleep on battery,
+  a start through the normal stack.
+- `main` (the clock fix from pull request 63) is merged into the branch. Next: pull request, then the live copy with the switch on, then 50 runs.
