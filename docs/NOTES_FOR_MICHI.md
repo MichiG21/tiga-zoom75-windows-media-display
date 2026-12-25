@@ -3381,10 +3381,21 @@ except the picture. In the simulator a song is on the display 3.6–5.1 s after 
 
 **2026-12-25, 20:51–20:56: faster start on the keyboard: passed.** Started by hand from `tiga-dev`, without the supervisor.
 
-- **A song was on the display about 3 s after play was pressed**, with the bar, instead of about 12 s. The PC had waited with everything loaded for
+- **A song was on the display about 3 s after the PC noticed the music**, with the bar, instead of about 12 s. The PC had waited with everything loaded for
   about a minute while the clock was showing. Measured once.
 - Two runs, both "ok": 3 pictures in 2.0–2.5 s, none damaged, no lost link, clean end. The clock still takes about 12 s.
 - The second wait (about 30 s) ended with the test, as planned, without a start.
 - Still not seen on the keyboard: a skip in the middle of a transfer, a long wait (hours), display sleep while waiting, the 10-minute sleep on battery,
   a start through the normal stack.
 - `main` (the clock fix from pull request 63) is merged into the branch. Next: pull request, then the live copy with the switch on, then 50 runs.
+
+**2026-12-25, 21:10: everything is pushed, the next release is prepared as v0.4.0-beta.1, not published.**
+
+- The progress bar is [pull request 64](https://github.com/MichiG21/tiga-zoom75-windows-media-display/pull/64), open. The lab repository is pushed to your private copy.
+- **README** updated: about 5 s per song, a section on the progress bar with its risks, the controller tip.
+- **Release:** version name, changelog, release text (`docs/RELEASE_TEXT_v0.4.0-beta.1.md`) and checklist are ready. No tag, because your rule is
+  50 runs first and the checklist has two hand-done checks still open.
+- **For you to decide:** merging pull request 64; then the live copy (pull, rebuild `tiga_windows_media_snapshot.exe`, create `progress_bar_on.txt`), after which
+  the 50 runs count. And whether those two older checks are still needed: several days of upload logs since pull request 41, and a test of the setup file.
+- A photo of the bar on the keyboard would suit the README.
+- Still untracked in tiga-dev, still undecided: `.claude/`, `.scratch/`, `graphify-out/`, `docs/speed-investigation/`.

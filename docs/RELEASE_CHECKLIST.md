@@ -1,4 +1,4 @@
-# Release checklist — v0.3.0-beta.1
+# Release checklist — v0.4.0-beta.1
 
 **This one is for you, by hand.** Not a Claude Code task file. Every step needs either
 your eyes on the keyboard screen or a decision only you can make.
@@ -7,6 +7,20 @@ Named `RELEASE_CHECKLIST.md` rather than `TASKS_*` so Claude Code doesn't mistak
 a job to run.
 
 Work top to bottom. **If a step marked STOP fails, don't continue** — go to Rollback.
+
+---
+
+## What's left for v0.4.0-beta.1
+
+**STOP: no tag before the 50 runs** (Michi's decision, 2026-12-24).
+
+- [ ] The pull request with the progress bar is merged.
+- [ ] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt, `progress_bar_on.txt` created, stack restarted.
+- [ ] **50 runs marked "ok"** in `STATUS_STACK.ps1`, counted in the live copy with the code that gets released. If the bar's code
+      changes, the count starts again. Among them: a wait of hours before a song, and the 10-minute sleep on battery.
+- [ ] The two requirements in the next section, or a decision to drop them.
+- [ ] `CHANGELOG.md`: replace "not released yet" with the date. `docs/RELEASE_TEXT_v0.4.0-beta.1.md`: fill in the result of the 50 runs.
+- [ ] Then Phase 8 with the pull request's setup file, and Phase 7.
 
 ---
 
@@ -305,15 +319,14 @@ the notes — write down exactly what you saw.
 
 Only once the phases above are clean, and "Before the next tag" at the top has passed.
 
-- [x] `CHANGELOG.md` has a `v0.3.0-beta.1` section, dated 2026-11-02. If the tag goes out
-      on a later day, change the date to that day first.
-- [ ] `docs/RELEASE_TEXT_<tag>.md` is committed before tagging: the workflow reads it from the
+- [ ] `CHANGELOG.md` has a `v0.4.0-beta.1` section with the day of the tag as its date.
+- [x] `docs/RELEASE_TEXT_<tag>.md` is committed before tagging (a draft is there; see the top): the workflow reads it from the
       tagged commit. Without it, a new release gets generated notes.
 - [ ] Tag and push:
 
 ```
-git tag v0.3.0-beta.1
-git push origin v0.3.0-beta.1
+git tag v0.4.0-beta.1
+git push origin v0.4.0-beta.1
 ```
 
 - [ ] Wait for the installer workflow: it runs the offline tests, builds, and creates the release
