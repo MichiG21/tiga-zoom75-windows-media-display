@@ -14,8 +14,8 @@ Work top to bottom. **If a step marked STOP fails, don't continue** — go to Ro
 
 **STOP: no tag before the 50 runs** (Michi's decision, 2026-12-24).
 
-- [ ] The pull request with the progress bar is merged.
-- [ ] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt, `progress_bar_on.txt` created, stack restarted.
+- [x] The pull request with the progress bar is merged (#64, `3dac95b`, 2026-12-25).
+- [ ] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt and `progress_bar_on.txt` created on 2026-12-25. Still open: the first start.
 - [ ] **50 runs marked "ok"** in `STATUS_STACK.ps1`, counted in the live copy with the code that gets released. If the bar's code
       changes, the count starts again. Among them: a wait of hours before a song, and the 10-minute sleep on battery.
 - [ ] The two requirements in the next section, or a decision to drop them.

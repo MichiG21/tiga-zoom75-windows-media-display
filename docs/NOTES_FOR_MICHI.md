@@ -3400,3 +3400,11 @@ except the picture. In the simulator a song is on the display 3.6–5.1 s after 
 **2026-12-25, 21:15: the first automatic checks of pull request 64 failed; the bar was not the reason.** The start-script test ran `tiga_bar.py` with `py`,
 which on GitHub is a Python without Pillow. Reproduced here with `PY_PYTHON` and `PY_PYTHON3` set to 3.10: the same 4 failures. The test now picks a
 Python that has Pillow and prints the program's last error line.
+
+**2026-12-25, 21:35: the progress bar is merged and switched on in the live copy.** Pull request 64, all checks green, `main` is `3dac95b`.
+
+- Live copy: pulled, the helper that reads the song from Windows rebuilt (now with `position_age_ms`), `progress_bar_on.txt` created. The uploader was
+  already current. Checked without starting anything. The stack was off and was left off.
+- **The next `START_STACK.ps1` is the first start of the bar through the normal stack.** Watch the first song. The 50 runs count from there:
+  `STATUS_STACK.ps1` shows them.
+- To go back at any time: `STOP_STACK.ps1`, delete `progress_bar_on.txt`, `START_STACK.ps1`.
