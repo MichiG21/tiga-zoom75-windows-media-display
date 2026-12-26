@@ -3432,5 +3432,5 @@ day while working, so it runs on at least one other keyboard. Between songs they
 - Their first upload after the start broke off: no answer after block 2 of 53. v0.2 then started the uploader again after 8 s, without a reset, over and
   over: that is issue #4, fixed in v0.3.0-beta.1. v0.4.0-beta.1 also aims at exactly this moment, the first upload after connecting (0 of 23 failed with
   the steadier link, 5 of 20 without). So a good chance, but unproven on their PC. They use Kaspersky; nothing in the logs points to it.
-- They reported three more things. **"Standby + Shut Down" is unclear:** you wanted to change that, it still has the old name. **The clock doesn't update:**
+- They reported three more things. **"Standby + Shut Down" is unclear:** renamed to "Standby, then shut down PC" the same day. **The clock doesn't update:**
   still true. **A PowerShell window stays open:** probably the Start menu entries, which keep it open on purpose so the result can be read.

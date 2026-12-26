@@ -294,7 +294,7 @@ static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             20, 100, 315, 34,
             hwnd, reinterpret_cast<HMENU>(ID_AUTO), nullptr, nullptr);
 
-        CreateWindowW(L"BUTTON", L"Standby + Shut Down",
+        CreateWindowW(L"BUTTON", L"Standby, then shut down PC",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
             20, 146, 315, 34,
             hwnd, reinterpret_cast<HMENU>(ID_SAFE_SHUTDOWN), nullptr, nullptr);
