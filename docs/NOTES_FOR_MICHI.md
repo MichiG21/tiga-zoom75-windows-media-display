@@ -3417,3 +3417,12 @@ clock comes back) was my reading of your "50 times"; the clock comes back only o
 - All 50 may be in one run. What that leaves out: the bar takes over the display and hands it back only once per run, so that part is tested less.
 - **First starts through the normal stack: passed, according to the log.** At 02:05 and 14:26 the clock was uploaded in 5.6 and 5.7 s and the bar recognised the firmware.
   After 12 minutes of waiting, the first song was on the display with the bar 3 s after the PC noticed it (picture 2.47 s). Count at 14:38: 1.
+
+**2026-12-26: first report from another TIGA owner** (a comment under the Reddit post for the first beta, about two months old). They use the program all
+day while working, so it runs on at least one other keyboard. Between songs they see the roar animation **for about a minute**; here it was 8–10 s then.
+
+- Cause unknown: we have no logs from that PC, and don't know the version. The roar is the keyboard's upload state, so either their uploads are very slow
+  or they get interrupted and repeated. v0.4.0-beta.1 sends each picture once instead of twice and asks for a steadier link, which should help. Not proven.
+- After the release: ask them to try the new version. If it still takes a minute, ask for their logs.
+- The README and the release text say "tested on one keyboard and one PC". That is still true for our own tests.
+- Still true from that post: the standby clock shows the time from when it came up. It is not refreshed.
