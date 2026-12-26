@@ -13,8 +13,8 @@ been tested on one keyboard and one PC.
   once; it used to be sent twice.
 - **Far fewer interrupted uploads right after the start.** The PC asks for a steady
   Bluetooth link as soon as it connects. In a five-week test, none of 23 first uploads
-  failed with it, and 5 of 20 without. It may use more battery while the keyboard is
-  unplugged.
+  failed with it, and 5 of 20 without. Since then, 1 of 11 failed. It may use more battery
+  while the keyboard is unplugged.
 - **The old title no longer appears with the next song's length.** Spotify often reports the
   new length first, and that picture held up the real one.
 
@@ -39,7 +39,15 @@ been tested on one keyboard and one PC.
   before you turn it on.
 - It builds on [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk.
 
-<!-- Before the release: add the result of the 50 uploads (and in how many runs) and of the installer test here. -->
+#### How it was tested
+
+On one keyboard and one PC:
+
+- **Normal uploads:** 833 since mid-November. 10 were interrupted, and all of them recovered by
+  themselves within a few minutes.
+- **Progress bar:** 50 uploads in a row without a problem, all in one session.
+
+<!-- Before the release: add the result of the setup file test here. -->
 
 #### Known problems
 

@@ -3445,3 +3445,31 @@ Bluetooth, not by cable.
   keyboard were 3–4 times slower than here, cause unknown. The report of a one-minute roar fits that better than a single broken upload.
 - **They suspected another firmware on their display.** Then the progress bar will not start there: it checks first and writes nothing.
 - **With the bar on, the roar animation between songs is gone** (seen by you on the keyboard).
+
+**2026-12-26, 16:46: 50 of 50 uploads with the bar, no problem.** All in one run that started at 14:26; first song at 14:38, last counted one at 16:46.
+50 different pictures, 0.98 to 2.47 s each, median 1.05 s. The bar's code did not change in between.
+
+- Not covered, because it was one run: the clock coming back in the normal stack after a long run, and a second start of the bar.
+- **The older checklist item "several days of upload logs" is done too** (PROJECT_HISTORY §7.1, fifteenth part): 833 normal uploads with one picture since
+  2026-11-14, 10 interrupted, all recovered by the automatic retries. This matters as much as the 50: the setup file has only the normal upload, not the bar.
+- Changelog, README and release text now have these numbers. Two were less rosy than the old text: 1 of 11 first uploads failed since the steady link is
+  always on (the old text only said 0 of 23), and the pause we removed saves 0.12 s, not 0.15 s.
+- **Still open before the tag:** the setup file test below, its result in the release text, and your OK. If the tag is made on another day, change the
+  date in `CHANGELOG.md`.
+
+### Setup file test for v0.4.0-beta.1
+
+Every install starts the display and uploads to the keyboard. Keep the battery plug in reach. The setup file has no progress bar, so songs take about 5 s
+and the roar is back during this test. That is normal.
+
+1. Stop the live copy: `STOP_STACK.ps1` in `tiga-fresh-test`. Close Display Control.
+2. Get two setup files: v0.3.0-beta.1 from the release page, and the new one from the release pull request (Checks, *Build Windows installer*, Artifacts:
+   `TIGA-Windows-Media-Display-Setup-vpr-<number>`).
+3. Install v0.3.0-beta.1. Play a song and wait until it is on the keyboard.
+4. Run the new setup file over it. **Expect no "file in use" or "DeleteFile failed" message.** Then change the song: it appears.
+5. Start menu, *Status*: the window stays open and says `OK` with a "Last delivered" frame.
+6. Play a song with a Japanese title: characters, not boxes.
+7. *Display Control*: Lock Standby, then Resume Automatic. Both show on the keyboard. The shutdown button is called "Standby, then shut down PC".
+8. *Stop Display*, then *Start Display*: both windows stay open, and the song comes back.
+9. Before uninstalling, let Claude read the logs in `%LOCALAPPDATA%\Programs\TIGA Windows Media Display\logs`.
+10. Uninstall. Then in `tiga-fresh-test`: `install_tiga_startup.ps1` (points the automatic start back at the live copy), then `START_STACK.ps1`.
