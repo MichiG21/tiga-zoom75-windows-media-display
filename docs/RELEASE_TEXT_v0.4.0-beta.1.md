@@ -10,7 +10,7 @@ been tested on one keyboard and one PC.
 **Faster and steadier uploads**
 
 - **A new song is on the keyboard after about 5 s instead of 8–10 s.** Each picture is sent
-  once; it used to be sent twice.
+  once; it used to be sent twice. Thanks to [atjohnson23](https://github.com/atjohnson23), who found that once is enough.
 - **Far fewer interrupted uploads right after the start.** The PC asks for a steady
   Bluetooth link as soon as it connects. In a five-week test, none of 23 first uploads
   failed with it, and 5 of 20 without. Since then, 1 of 11 failed. It may use more battery

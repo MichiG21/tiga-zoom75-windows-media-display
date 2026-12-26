@@ -148,6 +148,11 @@ More cases (keyboard unreachable, turning it off on purpose, missing duration, l
 
 Issues and pull requests are welcome; see [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md).
 
+## Credits
+
+- [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk: the groundwork for running code on the display chip. The progress bar builds on it.
+- [atjohnson23](https://github.com/atjohnson23): found that sending each picture once is enough, which cut the upload time in half, and tested an early version.
+
 ## Disclaimer
 
 This is an unofficial community project.
