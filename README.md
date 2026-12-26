@@ -101,7 +101,7 @@ The project has been tested on one Windows PC and one Zoom75 TIGA, and the curre
 - **Bluetooth must be on**, even with the keyboard plugged in over USB-C. When it's off, the log only says "The device is not ready for use". Turn it on and the display is picked up again within 5 minutes.
 - A Bluetooth adapter behind the PC case can cause interrupted uploads. Keep it in the open, near the keyboard.
 - After a restart the keyboard can be invisible for 20–70 seconds. The uploader keeps trying and finds it.
-- Norton CyberCapture may hold or sandbox the programs the first time they run, for a minute or so. "Access is denied" lines during that time are harmless.
+- Norton CyberCapture may hold or sandbox the setup file and the programs the first time they run, for a minute or so. If setup stops with "Unable to execute file in the temporary directory. Error 5: Access is denied", click OK and wait: setup may open by itself when Norton has finished. If it doesn't, start it again. "Access is denied" lines during that time are harmless.
 - Uninstalling leaves the logs and a few runtime files in `%LOCALAPPDATA%\Programs\TIGA Windows Media Display`. Delete the folder by hand afterwards.
 - The renderer keeps the historical filename `tiga_windows_nowplaying_v2.py` internally for compatibility with the existing stack.
 - An existing older/manual installation may have its `TIGA Windows Media Display` Scheduled Task replaced by the installer.

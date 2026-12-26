@@ -3449,13 +3449,13 @@ Bluetooth, not by cable.
 **2026-12-26, 16:46: 50 of 50 uploads with the bar, no problem.** All in one run that started at 14:26; first song at 14:38, last counted one at 16:46.
 50 different pictures, 0.98 to 2.47 s each, median 1.05 s. The bar's code did not change in between.
 
-- Not covered, because it was one run: the clock coming back in the normal stack after a long run, and a second start of the bar.
+- Not covered by the 50, seen right after: the clock came back when the music stopped (16:50:52, 14 s after the program noticed). The run ended as "ok"
+  after 132 min with 51 pictures, no lost link and no damaged picture. The bar started again with the next song at 17:20.
 - **The older checklist item "several days of upload logs" is done too** (PROJECT_HISTORY §7.1, fifteenth part): 833 normal uploads with one picture since
   2026-11-14, 10 interrupted, all recovered by the automatic retries. This matters as much as the 50: the setup file has only the normal upload, not the bar.
 - Changelog, README and release text now have these numbers. Two were less rosy than the old text: 1 of 11 first uploads failed since the steady link is
   always on (the old text only said 0 of 23), and the pause we removed saves 0.12 s, not 0.15 s.
-- **Still open before the tag:** the setup file test below, its result in the release text, and your OK. If the tag is made on another day, change the
-  date in `CHANGELOG.md`.
+- **Still open before the tag:** your OK. The setup file test passed, see below. If the tag is made on another day, change the date in `CHANGELOG.md`.
 
 ### Setup file test for v0.4.0-beta.1
 
@@ -3473,3 +3473,17 @@ and the roar is back during this test. That is normal.
 8. *Stop Display*, then *Start Display*: both windows stay open, and the song comes back.
 9. Before uninstalling, let Claude read the logs in `%LOCALAPPDATA%\Programs\TIGA Windows Media Display\logs`.
 10. Uninstall. Then in `tiga-fresh-test`: `install_tiga_startup.ps1` (points the automatic start back at the live copy), then `START_STACK.ps1`.
+
+**Result, 2026-12-26, 17:01 to 17:20: passed.** Done by you, checked by Claude in the logs.
+
+- **Update over the running v0.3.0-beta.1: no file error.** Setup stopped the old version in 2 s (`STOP_STACK.ps1 exit code: 0`, no process left) and only then
+  started to copy. First picture 5.0 s, the first song 5.1 s.
+- Status said `OK`, a Japanese title showed characters, Lock Standby and Resume Automatic both arrived, Stop and Start Display worked. **13 of 13 uploads
+  with the new version completed, 4.7 to 5.3 s each.** v0.3.0-beta.1 needed 9.2 s on the same keyboard.
+- Uninstalled, the automatic start points at `tiga-fresh-test` again, and the bar is back.
+- **Found: Norton stops the setup file itself** the first time ("Unable to execute file in the temporary directory. Error 5: Access is denied"), then let the waiting
+  starts through at once: three setup windows opened. Now in the README and the release text.
+- **The old version's second upload broke off** (block 14 of 53), and so did retry 1 (block 5). Retry 2 delivered. No reset needed.
+- **The Bluetooth signal has been jumping since 2026-12-24:** steady at -46 to -53 dBm from 18 to 23 December, between -51 and -84 since. Retry 1 had -74, retry 2
+  had -54. Not proof: 51 bar pictures got through at -70 to -76 the same day. A new wireless mouse's receiver was first plugged in on 2026-12-24 at 23:06, but the
+  signal was already jumping earlier that day. **Open for you:** did the keyboard, the PC or its antenna move that day?

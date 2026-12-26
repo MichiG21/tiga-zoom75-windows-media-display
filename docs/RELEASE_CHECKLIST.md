@@ -21,16 +21,16 @@ Work top to bottom. **If a step marked STOP fails, don't continue** — go to Ro
       in one run. A `BAR PROBLEM`, or a change to the bar's code, starts the count again. Good to see, not required: a wait of hours
       before a song, and the 10-minute sleep on battery.
 - [x] Several days of upload logs (next section): done, 2026-12-26.
-- [ ] **The setup file test** (next section, "The installed refactors"). By hand, with the setup file of the release pull request.
+- [x] **The setup file test** (next section, "The installed refactors"): passed on 2026-12-26 with `vpr-66`, built from `e0be535`.
 - [x] `CHANGELOG.md` has the date (2026-12-26; change it if the tag is made on another day) and the release text has the result of the 50 uploads.
-- [ ] Release text: replace the comment with the result of the setup file test.
-- [ ] Then Phase 8 with the pull request's setup file, and Phase 7.
+- [x] Release text: has the result of the setup file test.
+- [ ] Phase 7: merge, tag, check the release.
 
 ---
 
 ## Before the next tag: live logs with PR #41, and the installed refactors
 
-**Two requirements: the logs are done (2026-12-26), the setup file test is not. STOP: no tag until both have passed.**
+**Two requirements, both passed on 2026-12-26.**
 
 ### Several days of live logs, from the rebuild with PR #41
 
@@ -62,29 +62,29 @@ thirteenth parts). So the count starts again here.
 
 ### The installed refactors
 
-**Not run yet.** The refactors #36–#38 (`b1fc213`) have run only from the
+**Passed on 2026-12-26 with `vpr-66`.** Before that, the refactors #36–#38 (`b1fc213`) had run only from the
 development install (`tiga-fresh-test`, 2026-11-02, PROJECT_HISTORY §7.1, eleventh part). The
-installed version never has: the frozen renderer with its new modules, and the packaged
+installed version never had: the frozen renderer with its new modules, and the packaged
 supervisor and Start/Stop/Status scripts. Every step below must pass.
 
-- [ ] **Get a new setup file**, built from a commit that includes PR #41: the
+- [x] **Get a new setup file**, built from a commit that includes PR #41: the
       `TIGA-Windows-Media-Display-Setup-vpr-<N>` artifact of a PR opened after it merged. `main` gets
       no artifact of its own, because the workflow runs on PRs and tags. Don't use "Run
       workflow" for this: it builds the tag you type, not the branch, and uploads to that
       tag's release. A tag that isn't pushed yet fails at checkout. The v0.3.0-beta.1 setup file
       is older than these refactors and doesn't count.
-- [ ] Stop the development stack with its own `STOP_STACK.ps1` first (see Phase 8), then install
+- [x] Stop the development stack with its own `STOP_STACK.ps1` first (see Phase 8), then install
       v0.3.0-beta.1 from the release page and let it upload a frame, so a `.frame` is left behind.
-- [ ] Run the new setup file over it. Expect no "file in use" or "DeleteFile failed" message.
+- [x] Run the new setup file over it. Expect no "file in use" or "DeleteFile failed" message.
       In `logs\ble.log`, the first `UPLOAD START` is not `unknown(sidecar-is-…)`: that is the first
       real test of `[InstallDelete]`, which the retest didn't reach.
-- [ ] *Status*: the window stays open and shows `OK` and a "Last delivered" frame.
-- [ ] A real track, and a Japanese title: Now Playing appears, with glyphs, not boxes.
-- [ ] *Display Control*: Lock Standby, then Resume Automatic; both confirmed and shown on the LCD.
-- [ ] *Stop Display*: the window stays open, and `startup_supervisor.log` says `exited on request`.
-- [ ] *Start Display*: the window stays open, and `startup_supervisor.log` says `TIGA packaged
+- [x] *Status*: the window stays open and shows `OK` and a "Last delivered" frame.
+- [x] A real track, and a Japanese title: Now Playing appears, with glyphs, not boxes.
+- [x] *Display Control*: Lock Standby, then Resume Automatic; both confirmed and shown on the LCD.
+- [x] *Stop Display*: the window stays open, and `startup_supervisor.log` says `exited on request`.
+- [x] *Start Display*: the window stays open, and `startup_supervisor.log` says `TIGA packaged
       startup supervisor launched`, then an upload completes.
-- [ ] Uninstall, then re-register the development task, as in Phase 8.
+- [x] Uninstall, then re-register the development task, as in Phase 8.
 
 ---
 
