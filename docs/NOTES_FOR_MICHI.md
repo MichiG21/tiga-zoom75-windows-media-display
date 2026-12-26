@@ -3487,3 +3487,13 @@ and the roar is back during this test. That is normal.
 - **The Bluetooth signal has been jumping since 2026-12-24:** steady at -46 to -53 dBm from 18 to 23 December, between -51 and -84 since. Retry 1 had -74, retry 2
   had -54. Not proof: 51 bar pictures got through at -70 to -76 the same day. A new wireless mouse's receiver was first plugged in on 2026-12-24 at 23:06, but the
   signal was already jumping earlier that day. **Open for you:** did the keyboard, the PC or its antenna move that day?
+
+**2026-12-26, 17:44: v0.4.0-beta.1 is released** (tag on `5c84058`, marked as latest, text and setup file checked on the release page). The live copy is on
+the same version, with Display Control rebuilt. The bar's code did not change.
+
+**Correction, 2026-12-26 (from you): the TIGA owner who reported the one-minute roar and the third owner, whose logs are described above, are the same
+person.** So two other owners have run the program, not three.
+
+- That makes the cause clearer. Their uploads took about 30 s per song with two pictures and about 15 s with one, so the long roar was most likely slow
+  uploads, not interrupted ones. Why their link is 3-4 times slower is still unknown. They typed over Bluetooth, not by cable, which nobody has compared yet.
+- **Expect about 15 s per song there with v0.4.0-beta.1, not 5 s.** Worth asking: how long is the roar now, and is it shorter with the USB cable?
