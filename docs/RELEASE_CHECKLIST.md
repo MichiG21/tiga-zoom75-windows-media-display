@@ -17,18 +17,20 @@ Work top to bottom. **If a step marked STOP fails, don't continue** — go to Ro
 - [x] The pull request with the progress bar is merged (#64, `3dac95b`, 2026-12-25).
 - [x] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt and `progress_bar_on.txt` created on 2026-12-25. Started through the normal stack on
       2026-12-26: clock uploaded, firmware recognised, first song shown with the bar (from the log).
-- [ ] **50 uploads with the bar**: `BAR PICTURE` lines in the live copy's `logs/ble.log`, with the code that gets released. They may all be
+- [x] **50 uploads with the bar: reached on 2026-12-26, all in one run, no `BAR PROBLEM`.** Counted as `BAR PICTURE` lines in the live copy's `logs/ble.log`, with the code that gets released. They may all be
       in one run. A `BAR PROBLEM`, or a change to the bar's code, starts the count again. Good to see, not required: a wait of hours
       before a song, and the 10-minute sleep on battery.
-- [ ] The two requirements in the next section, or a decision to drop them.
-- [ ] `CHANGELOG.md`: replace "not released yet" with the date. `docs/RELEASE_TEXT_v0.4.0-beta.1.md`: fill in the result of the 50 uploads, and in how many runs.
-- [ ] Then Phase 8 with the pull request's setup file, and Phase 7.
+- [x] Several days of upload logs (next section): done, 2026-12-26.
+- [x] **The setup file test** (next section, "The installed refactors"): passed on 2026-12-26 with `vpr-66`, built from `e0be535`.
+- [x] `CHANGELOG.md` has the date (2026-12-26; change it if the tag is made on another day) and the release text has the result of the 50 uploads.
+- [x] Release text: has the result of the setup file test.
+- [ ] Phase 7: merge, tag, check the release.
 
 ---
 
 ## Before the next tag: live logs with PR #41, and the installed refactors
 
-**Two requirements, neither done yet. STOP: no tag until both have passed.**
+**Two requirements, both passed on 2026-12-26.**
 
 ### Several days of live logs, from the rebuild with PR #41
 
@@ -36,15 +38,15 @@ On 2026-11-02 the old-vs-new comparison couldn't be made: too few uploads, and m
 signal because the Bluetooth adapter was behind the PC case (PROJECT_HISTORY §7.1, eleventh to
 thirteenth parts). So the count starts again here.
 
-- [ ] Pull PR #41 into `tiga-fresh-test` and rebuild the uploader, with the adapter in the open near
+- [x] Pull PR #41 into `tiga-fresh-test` and rebuild the uploader, with the adapter in the open near
       the keyboard. Note the time: **the count starts at that rebuild.**
-- [ ] Let it run for several days of normal use. A docs-only pull doesn't matter; if the uploader,
+- [x] Let it run for several days of normal use. A docs-only pull doesn't matter; if the uploader,
       renderer or scripts change, or the adapter moves, the count starts again.
-- [ ] **Count failures, not halts.** PR #41 turned some halts into retries, so halts aren't comparable
+- [x] **Count failures, not halts.** PR #41 turned some halts into retries, so halts aren't comparable
       with earlier days. From `tiga-fresh-test\logs`: `UPLOAD FAILED` against all `UPLOAD START`,
       split into first upload of a run and later uploads. Add sudden and slowing, retry outcomes, and
       failures that come in a row. Count `tools/upload_soak.ps1` uploads separately.
-- [ ] Compare them with the earlier rates, and record the result in §7.1:
+- [x] Compare them with the earlier rates, and record the result in §7.1:
 
       | Period | Signal (dBm) | First upload of a run | Later uploads |
       |---|---|---|---|
@@ -52,35 +54,37 @@ thirteenth parts). So the count starts again here.
       | 2026-10-22 21:23 to 2026-11-02 15:52 (§7.1, tenth part) | -56 to -96 | 6 of 19 | 7 of 78 |
       | 2026-11-02, up to the adapter move at about 18:20 | -72 to -96 | 3 of 12 | 8 of 32 |
       | 2026-11-02, 18:21 to 20:36, adapter moved, before PR #41 | -56, -57 | 2 of 5 | 2 of 78, of which 32 were soak |
+      | 2026-11-14 22:13 to 2026-12-26, one picture per upload | -44 to -84 | 9 of 65 | 5 of 768, of which 97 were soak |
+      | - of those, the uploader being released (from 2026-12-24 13:39) | -51 to -84 | 1 of 11 | 0 of 91 |
 
       The second row overlaps the third. If the rate is clearly worse than the last row, or clusters
       like 20:26–20:31 keep coming, don't tag: find out why first.
 
 ### The installed refactors
 
-**Not run yet.** The refactors #36–#38 (`b1fc213`) have run only from the
+**Passed on 2026-12-26 with `vpr-66`.** Before that, the refactors #36–#38 (`b1fc213`) had run only from the
 development install (`tiga-fresh-test`, 2026-11-02, PROJECT_HISTORY §7.1, eleventh part). The
-installed version never has: the frozen renderer with its new modules, and the packaged
+installed version never had: the frozen renderer with its new modules, and the packaged
 supervisor and Start/Stop/Status scripts. Every step below must pass.
 
-- [ ] **Get a new setup file**, built from a commit that includes PR #41: the
+- [x] **Get a new setup file**, built from a commit that includes PR #41: the
       `TIGA-Windows-Media-Display-Setup-vpr-<N>` artifact of a PR opened after it merged. `main` gets
       no artifact of its own, because the workflow runs on PRs and tags. Don't use "Run
       workflow" for this: it builds the tag you type, not the branch, and uploads to that
       tag's release. A tag that isn't pushed yet fails at checkout. The v0.3.0-beta.1 setup file
       is older than these refactors and doesn't count.
-- [ ] Stop the development stack with its own `STOP_STACK.ps1` first (see Phase 8), then install
+- [x] Stop the development stack with its own `STOP_STACK.ps1` first (see Phase 8), then install
       v0.3.0-beta.1 from the release page and let it upload a frame, so a `.frame` is left behind.
-- [ ] Run the new setup file over it. Expect no "file in use" or "DeleteFile failed" message.
+- [x] Run the new setup file over it. Expect no "file in use" or "DeleteFile failed" message.
       In `logs\ble.log`, the first `UPLOAD START` is not `unknown(sidecar-is-…)`: that is the first
       real test of `[InstallDelete]`, which the retest didn't reach.
-- [ ] *Status*: the window stays open and shows `OK` and a "Last delivered" frame.
-- [ ] A real track, and a Japanese title: Now Playing appears, with glyphs, not boxes.
-- [ ] *Display Control*: Lock Standby, then Resume Automatic; both confirmed and shown on the LCD.
-- [ ] *Stop Display*: the window stays open, and `startup_supervisor.log` says `exited on request`.
-- [ ] *Start Display*: the window stays open, and `startup_supervisor.log` says `TIGA packaged
+- [x] *Status*: the window stays open and shows `OK` and a "Last delivered" frame.
+- [x] A real track, and a Japanese title: Now Playing appears, with glyphs, not boxes.
+- [x] *Display Control*: Lock Standby, then Resume Automatic; both confirmed and shown on the LCD.
+- [x] *Stop Display*: the window stays open, and `startup_supervisor.log` says `exited on request`.
+- [x] *Start Display*: the window stays open, and `startup_supervisor.log` says `TIGA packaged
       startup supervisor launched`, then an upload completes.
-- [ ] Uninstall, then re-register the development task, as in Phase 8.
+- [x] Uninstall, then re-register the development task, as in Phase 8.
 
 ---
 

@@ -1761,6 +1761,32 @@ started, 9 slowing halts. Of 15 sudden incidents, 13 recovered and 2 ended in a 
 slowing. Retries without a power-off, all sources: **18 of 27**; after a sudden failure **17 of 25**.
 Slowing failures on PR #41's rule: **9**.
 
+#### Fifteenth part: 2026-12-26, six weeks with one picture per upload
+
+From `ble.log` and `startup_supervisor.log` of the live install, 2026-11-14 22:13 to 2026-12-26. The release
+checklist asked for this comparison. Counted by the block total in each upload's own lines (26, not 53).
+
+| Uploads | First of a run | Later | of which soak |
+|---|---:|---:|---:|
+| all, one picture | 65 | 768 | 97 |
+| - transfer interrupted | 9 | 1 | 1 |
+| - connection already gone, nothing sent | 0 | 4 | 0 |
+| the uploader in v0.4.0-beta.1 (from 2026-12-24 13:39) | 11 | 91 | 0 |
+| - transfer interrupted | 1 | 0 | 0 |
+
+- **10 of 833 transfers were interrupted (1.2%), in 8 incidents. All 8 recovered through the automatic
+  retries,** six on the first and two on the second. No halt, no reset needed by the software.
+- For comparison, two pictures per upload, from PR #41 to the switch: 12 of 39 first and 19 of 455 later uploads failed.
+  The signal, the link settings and the amount sent all changed in between, so this doesn't say which one helped.
+- **A slowing failure recovered after 300 s** (2026-12-07 20:12, first retry). That is the first such case; whether the
+  battery was touched in between is not recorded.
+- The 4 others (2026-12-12 and 2026-12-20, "The object has been closed") had lost the connection before the upload. The
+  uploader exited with code 10 and was started again after 8 s.
+- **Removing the 150 ms pause saved about 0.12 s** (rest of the upload outside the blocks: 0.51 s before, 0.39 s after). 87
+  uploads without it, none failed.
+- Duration with the released uploader: median 5.3 s (first) and 5.6 s (later). The evening of 2026-12-24 ran at about 6 s,
+  2026-12-25 at 5.0 s. Cause not looked into.
+
 ### 7.2 Non-Latin titles: the crash fix, then the font fallback
 
 Two separate fixes, easy to conflate:
@@ -1838,7 +1864,7 @@ strict discipline:
 
 - Does removing the duplicate second frame cut upload time to ~4 s? **Answered 2026-11-11: yes,
   it halves it** (11.93 vs 23.27 s at the trial's pacing; about 4.4 s projected for production).
-  Production time and failure rate with one frame are still to be measured (§3.4).
+  Measured in production since: 5 to 6 s, 10 of 833 interrupted (§7.1, fifteenth part).
 - What is the proper static-image GATT command inside the PocketWuque APK, and how does it
   differ from the GIF-derived path in use now? (Recoverable solo with JADX.)
 - What do `0x110014F2` and `0x110014F4` actually land on in this unit's firmware?

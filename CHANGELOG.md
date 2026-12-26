@@ -1,6 +1,6 @@
 # Bundle changelog
 
-## v0.4.0-beta.1 (not released yet)
+## v0.4.0-beta.1 (2026-12-26)
 
 ### Live progress bar (experimental, off by default)
 
@@ -10,20 +10,22 @@
   goes through the normal upload. It runs only on the one firmware it was made for; on
   anything unexpected the bar is taken out and songs are shown the normal way until the next start.
   `STATUS_STACK.ps1` counts its runs. How to turn it on: `bar_payload/README.md`. Not in the
-  installer yet.
+  installer yet. Tested with 50 uploads in a row on one keyboard, without a problem.
 
 ### Speed
 
-- **One frame per upload instead of two identical ones: about 4.4 s instead of about 8.5 s**
-  (projected from the 2026-11-11 hardware trial, which halved the time at the same pacing). The
+- **One frame per upload instead of two identical ones: about 5 to 6 s instead of 8 to 10 s.** The
   keyboard shows the image fully and still accepts the two-frame layout. `$DlxFrames` in
-  `tiga_supervisor_common.ps1` switches back to two frames. Not yet measured over many uploads.
+  `tiga_supervisor_common.ps1` switches back to two frames. Since 2026-11-14, 10 of 833 uploads were
+  interrupted on the development PC, and all of them recovered through the automatic retries.
 - **Far fewer failed first uploads after connecting.** The uploader now asks Windows for a fast,
   steady Bluetooth link as soon as it connects. In a test over five weeks, 0 of 23 first uploads
-  failed with it and 5 of 20 without. It may use more battery while the keyboard is unplugged.
-- **About 0.15 s less wait before each upload after the first on a connection.** The uploader paused
+  failed with it and 5 of 20 without. Since it is always on, 1 of 11 failed. It may use more battery
+  while the keyboard is unplugged.
+- **About 0.12 s less wait before each upload after the first on a connection.** The uploader paused
   there to discard leftover messages, but in 1,436 such uploads none was ever logged. It keeps the
-  pause for the first upload and within a second of the previous one. Not yet measured on hardware.
+  pause for the first upload and within a second of the previous one. None of the 87 uploads without
+  it failed.
 
 ### Display Control
 
