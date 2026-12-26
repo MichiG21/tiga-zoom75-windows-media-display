@@ -25,6 +25,11 @@
   there to discard leftover messages, but in 1,436 such uploads none was ever logged. It keeps the
   pause for the first upload and within a second of the previous one. Not yet measured on hardware.
 
+### Display Control
+
+- **"Standby + Shut Down" is now called "Standby, then shut down PC".** A tester found the old name unclear:
+  it shuts Windows down, not the keyboard. What it does is unchanged.
+
 ### Renderer
 
 - **A command is no longer lost when its acknowledgement is being read.** Windows won't replace a

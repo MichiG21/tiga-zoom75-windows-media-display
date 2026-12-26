@@ -71,7 +71,7 @@ The included display-control utility can request:
 - **Automatic** — follow fresh Windows media sessions
 - **Standby** — show the clock/date standby screen
 - **Black Screen**
-- **Standby + Shut Down** — requests standby, waits for the BLE upload, then shuts Windows down
+- **Standby, then shut down PC** — requests standby, waits for the BLE upload, then shuts Windows down
 
 The renderer returns to normal automatic behavior when launched normally.
 

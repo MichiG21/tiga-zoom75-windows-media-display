@@ -24,6 +24,8 @@ been tested on one keyboard and one PC.
   slower, and when the PC went to sleep or was shut down in the middle of it. If three
   retries don't help, it still stops and *Status* tells you what to do.
 - **The clock comes back when Spotify gets stuck at the end of a song.**
+- **"Standby + Shut Down" is now called "Standby, then shut down PC",** because that is what it
+  does.
 - A click in Display Control no longer gets lost when another program was reading the same
   file at that moment.
 
@@ -37,7 +39,7 @@ been tested on one keyboard and one PC.
   before you turn it on.
 - It builds on [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk.
 
-<!-- Before the release: add the result of the 50 runs and of the installer test here. -->
+<!-- Before the release: add the result of the 50 uploads (and in how many runs) and of the installer test here. -->
 
 #### Known problems
 

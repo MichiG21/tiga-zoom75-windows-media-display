@@ -3400,3 +3400,48 @@ except the picture. In the simulator a song is on the display 3.6–5.1 s after 
 **2026-12-25, 21:15: the first automatic checks of pull request 64 failed; the bar was not the reason.** The start-script test ran `tiga_bar.py` with `py`,
 which on GitHub is a Python without Pillow. Reproduced here with `PY_PYTHON` and `PY_PYTHON3` set to 3.10: the same 4 failures. The test now picks a
 Python that has Pillow and prints the program's last error line.
+
+**2026-12-25, 21:35: the progress bar is merged and switched on in the live copy.** Pull request 64, all checks green, `main` is `3dac95b`.
+
+- Live copy: pulled, the helper that reads the song from Windows rebuilt (now with `position_age_ms`), `progress_bar_on.txt` created. The uploader was
+  already current. Checked without starting anything. The stack was off and was left off.
+- **The next `START_STACK.ps1` is the first start of the bar through the normal stack.** Watch the first song. The 50 runs count from there:
+  `STATUS_STACK.ps1` shows them.
+- To go back at any time: `STOP_STACK.ps1`, delete `progress_bar_on.txt`, `START_STACK.ps1`.
+
+**2026-12-26: the release goal is now 50 uploads with the bar without a problem, not 50 runs.** Your decision. "Run" (one stretch of music until the
+clock comes back) was my reading of your "50 times"; the clock comes back only once or twice a day, so 50 runs would have taken a month or more.
+
+- An upload is one picture sent while the bar is on: a `BAR PICTURE` line in the live copy's `logs/ble.log`, written at once. `STATUS_STACK.ps1` still
+  counts runs, and a run gets its line only when it ends. A `BAR PROBLEM`, or a change to the bar's code, starts the count again.
+- All 50 may be in one run. What that leaves out: the bar takes over the display and hands it back only once per run, so that part is tested less.
+- **First starts through the normal stack: passed, according to the log.** At 02:05 and 14:26 the clock was uploaded in 5.6 and 5.7 s and the bar recognised the firmware.
+  After 12 minutes of waiting, the first song was on the display with the bar 3 s after the PC noticed it (picture 2.47 s). Count at 14:38: 1.
+
+**2026-12-26: first report from another TIGA owner** (a comment under the Reddit post for the first beta, about two months old). They use the program all
+day while working, so it runs on at least one other keyboard. Between songs they see the roar animation **for about a minute**; here it was 8–10 s then.
+
+- Cause unknown: we have no logs from that PC, and don't know the version. The roar is the keyboard's upload state, so either their uploads are very slow
+  or they get interrupted and repeated. v0.4.0-beta.1 sends each picture once instead of twice and asks for a steadier link, which should help. Not proven.
+- After the release: ask them to try the new version. If it still takes a minute, ask for their logs.
+- The README and the release text say "tested on one keyboard and one PC". That is still true for our own tests.
+- Still true from that post: the standby clock shows the time from when it came up. It is not refreshed.
+
+**2026-12-26: logs from a second tester** (v0.2.0-beta.1, 2026-09-17, sent to you privately). At least two other TIGA owners have run the program.
+
+- Their first upload after the start broke off: no answer after block 2 of 53. v0.2 then started the uploader again after 8 s, without a reset, over and
+  over: that is issue #4, fixed in v0.3.0-beta.1. v0.4.0-beta.1 also aims at exactly this moment, the first upload after connecting (0 of 23 failed with
+  the steadier link, 5 of 20 without). So a good chance, but unproven on their PC. They use Kaspersky; nothing in the logs points to it.
+- They reported three more things. **"Standby + Shut Down" is unclear:** renamed to "Standby, then shut down PC" the same day. **The clock doesn't update:**
+  still true. **A PowerShell window stays open:** probably the Start menu entries, which keep it open on purpose so the result can be read.
+
+**2026-12-26: logs from a third TIGA owner** (v0.2.0-beta.1, 12 and 13 September; the second developer in PROJECT_HISTORY §3.4). They used the keyboard over
+Bluetooth, not by cable.
+
+- 60 of 69 uploader starts ended with an error, 42 of them after 6–7 s. v0.2 searched for 5 s, so those runs ended right after the search: keyboard not
+  found, or the wrong one picked. Their Windows showed `Zoom75 Tiga` and `Zoom75 Tiga BT1`, and v0.2 took any name with "zoom75" in it. That is issue #14,
+  fixed in v0.3.0-beta.1, which also keeps searching. The error texts are missing in the logs, so this is likely, not certain.
+- They got it running a day later, at about 30 s per picture, 15 s with one frame instead of two. v0.4.0-beta.1 sends one frame too. So uploads on their
+  keyboard were 3–4 times slower than here, cause unknown. The report of a one-minute roar fits that better than a single broken upload.
+- **They suspected another firmware on their display.** Then the progress bar will not start there: it checks first and writes nothing.
+- **With the bar on, the roar animation between songs is gone** (seen by you on the keyboard).
