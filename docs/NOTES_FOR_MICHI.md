@@ -3434,3 +3434,14 @@ day while working, so it runs on at least one other keyboard. Between songs they
   the steadier link, 5 of 20 without). So a good chance, but unproven on their PC. They use Kaspersky; nothing in the logs points to it.
 - They reported three more things. **"Standby + Shut Down" is unclear:** renamed to "Standby, then shut down PC" the same day. **The clock doesn't update:**
   still true. **A PowerShell window stays open:** probably the Start menu entries, which keep it open on purpose so the result can be read.
+
+**2026-12-26: logs from a third TIGA owner** (v0.2.0-beta.1, 12 and 13 September; the second developer in PROJECT_HISTORY §3.4). They used the keyboard over
+Bluetooth, not by cable.
+
+- 60 of 69 uploader starts ended with an error, 42 of them after 6–7 s. v0.2 searched for 5 s, so those runs ended right after the search: keyboard not
+  found, or the wrong one picked. Their Windows showed `Zoom75 Tiga` and `Zoom75 Tiga BT1`, and v0.2 took any name with "zoom75" in it. That is issue #14,
+  fixed in v0.3.0-beta.1, which also keeps searching. The error texts are missing in the logs, so this is likely, not certain.
+- They got it running a day later, at about 30 s per picture, 15 s with one frame instead of two. v0.4.0-beta.1 sends one frame too. So uploads on their
+  keyboard were 3–4 times slower than here, cause unknown. The report of a one-minute roar fits that better than a single broken upload.
+- **They suspected another firmware on their display.** Then the progress bar will not start there: it checks first and writes nothing.
+- **With the bar on, the roar animation between songs is gone** (seen by you on the keyboard).
