@@ -3408,3 +3408,12 @@ Python that has Pillow and prints the program's last error line.
 - **The next `START_STACK.ps1` is the first start of the bar through the normal stack.** Watch the first song. The 50 runs count from there:
   `STATUS_STACK.ps1` shows them.
 - To go back at any time: `STOP_STACK.ps1`, delete `progress_bar_on.txt`, `START_STACK.ps1`.
+
+**2026-12-26: the release goal is now 50 uploads with the bar without a problem, not 50 runs.** Your decision. "Run" (one stretch of music until the
+clock comes back) was my reading of your "50 times"; the clock comes back only once or twice a day, so 50 runs would have taken a month or more.
+
+- An upload is one picture sent while the bar is on: a `BAR PICTURE` line in the live copy's `logs/ble.log`, written at once. `STATUS_STACK.ps1` still
+  counts runs, and a run gets its line only when it ends. A `BAR PROBLEM`, or a change to the bar's code, starts the count again.
+- All 50 may be in one run. What that leaves out: the bar takes over the display and hands it back only once per run, so that part is tested less.
+- **First starts through the normal stack: passed, according to the log.** At 02:05 and 14:26 the clock was uploaded in 5.6 and 5.7 s and the bar recognised the firmware.
+  After 12 minutes of waiting, the first song was on the display with the bar 3 s after the PC noticed it (picture 2.47 s). Count at 14:38: 1.

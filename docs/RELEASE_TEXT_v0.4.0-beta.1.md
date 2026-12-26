@@ -37,7 +37,7 @@ been tested on one keyboard and one PC.
   before you turn it on.
 - It builds on [meletricks](https://github.com/athdesk/meletricks) by hdesk / athdesk.
 
-<!-- Before the release: add the result of the 50 runs and of the installer test here. -->
+<!-- Before the release: add the result of the 50 uploads (and in how many runs) and of the installer test here. -->
 
 #### Known problems
 

@@ -12,14 +12,16 @@ Work top to bottom. **If a step marked STOP fails, don't continue** — go to Ro
 
 ## What's left for v0.4.0-beta.1
 
-**STOP: no tag before the 50 runs** (Michi's decision, 2026-12-24).
+**STOP: no tag before 50 uploads with the bar without a problem** (Michi's decision, 2026-12-24; changed from 50 runs to 50 uploads on 2026-12-26).
 
 - [x] The pull request with the progress bar is merged (#64, `3dac95b`, 2026-12-25).
-- [ ] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt and `progress_bar_on.txt` created on 2026-12-25. Still open: the first start.
-- [ ] **50 runs marked "ok"** in `STATUS_STACK.ps1`, counted in the live copy with the code that gets released. If the bar's code
-      changes, the count starts again. Among them: a wait of hours before a song, and the 10-minute sleep on battery.
+- [x] The live copy has it: pulled, `tiga_windows_media_snapshot.exe` rebuilt and `progress_bar_on.txt` created on 2026-12-25. Started through the normal stack on
+      2026-12-26: clock uploaded, firmware recognised, first song shown with the bar (from the log).
+- [ ] **50 uploads with the bar**: `BAR PICTURE` lines in the live copy's `logs/ble.log`, with the code that gets released. They may all be
+      in one run. A `BAR PROBLEM`, or a change to the bar's code, starts the count again. Good to see, not required: a wait of hours
+      before a song, and the 10-minute sleep on battery.
 - [ ] The two requirements in the next section, or a decision to drop them.
-- [ ] `CHANGELOG.md`: replace "not released yet" with the date. `docs/RELEASE_TEXT_v0.4.0-beta.1.md`: fill in the result of the 50 runs.
+- [ ] `CHANGELOG.md`: replace "not released yet" with the date. `docs/RELEASE_TEXT_v0.4.0-beta.1.md`: fill in the result of the 50 uploads, and in how many runs.
 - [ ] Then Phase 8 with the pull request's setup file, and Phase 7.
 
 ---
